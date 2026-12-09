@@ -287,5 +287,5 @@ have permission to share.
 ## Project status and licensing
 
 This is an independent fan project inspired by the television quiz *Only Connect*, not an official BBC product.
-The repository does not currently include a `LICENSE` file, so no open-source license is declared here.
-Show-related branding and media are separate from the project's code licensing.
+Original project code and documentation are available under the [MIT License](LICENSE).
+You may use, modify, and redistribute them, including commercially, while retaining the copyright and license notice.

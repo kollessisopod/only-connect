@@ -2,7 +2,7 @@
 # Build with scripts/dist-win.sh or scripts/dist-deb.sh (Docker).
 appId: com.onlyconnect.desktop
 productName: Only Connect
-copyright: Only Connect
+copyright: Copyright (c) 2026 Only Connect contributors
 
 directories:
   output: release
@@ -13,6 +13,13 @@ directories:
 files:
   - dist/**
   - package.json
+
+# Include the project license and its scope with future desktop builds.
+extraResources:
+  - from: ../LICENSE
+    to: LICENSE
+  - from: ../THIRD_PARTY_NOTICES.txt
+    to: THIRD_PARTY_NOTICES.txt
 
 # PGlite loads its .wasm/.data files from disk next to its JavaScript: they must stay outside the asar archive.
 asarUnpack:

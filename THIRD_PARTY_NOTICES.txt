@@ -1,0 +1,15 @@
+License scope and third-party materials
+
+The root MIT license applies to original project code and documentation
+that the contributors have the right to license.
+
+Third-party software, fonts, artwork, photographs, audio, video, and other
+materials retain their respective licenses and copyright notices. The
+project's MIT license does not relicense those materials or grant rights
+to the Only Connect television show's name, logos, branding, or media.
+
+This is an independent fan project, not an official BBC product. Inclusion
+of an asset in this repository or a packaged build does not establish
+permission to redistribute it. Third-party asset permissions have not been
+comprehensively verified; this notice is not an asset clearance or a
+complete inventory of dependency licenses.
