@@ -1,5 +1,5 @@
-# electron-builder configuration for the portable Windows build (docs/DESKTOP.md §6.1).
-# Build with `npm run dist:win -w desktop` (Node 22 on Windows) or scripts/dist-win.sh (Docker, wine image).
+# electron-builder configuration for Windows portable and Linux Debian packages.
+# Build with scripts/dist-win.sh or scripts/dist-deb.sh (Docker).
 appId: com.onlyconnect.desktop
 productName: Only Connect
 copyright: Only Connect
@@ -31,3 +31,20 @@ win:
 
 portable:
   artifactName: OnlyConnect-${version}.exe
+
+extraMetadata:
+  homepage: https://github.com/kollessisopod/only-connect
+
+linux:
+  target:
+    - target: deb
+      arch:
+        - x64
+  icon: build/icon.png
+  executableName: only-connect
+  category: Game
+  maintainer: Only Connect contributors
+  artifactName: OnlyConnect-${version}-${arch}.deb
+
+deb:
+  packageName: only-connect

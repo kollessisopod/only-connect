@@ -117,6 +117,19 @@ host-and-players architecture, it only removes Docker from the host.
   output `desktop/release/OnlyConnect-<version>.exe`); on Windows with Node 22 installed,
   `npm ci && npm run build && npm run build -w desktop && npm run dist:win -w desktop` (same output path).
 
+### Debian / Ubuntu package
+
+The same desktop app is also available as an x64 Debian package, with the embedded server, database,
+media store and game screens. Build it with Docker using `scripts/dist-deb.sh`, or on Linux with Node 22.12+
+using `npm ci && npm run build && npm run build -w desktop && npm run dist:deb -w desktop`.
+The output is `desktop/release/OnlyConnect-4.0.0-amd64.deb`.
+
+Install it with `sudo apt install ./desktop/release/OnlyConnect-4.0.0-amd64.deb`, then launch **Only Connect**
+from the applications menu or run `only-connect`. No Node or Docker is needed to run the installed app.
+Data is stored in Electron's per-user configuration directory under `OnlyConnect-data`; the control window
+shows the exact path. If port 80 is unavailable or requires privileges, select a higher port such as 8080 in
+Settings. Allow that port through your Linux firewall when hosting for other devices.
+
 ### First start
 
 1. Put the exe in a folder of its own — it creates `OnlyConnect-data` next to itself — and double-click it.
