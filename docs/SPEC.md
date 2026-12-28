@@ -1,13 +1,45 @@
-# Only Connect — Build Specification
+# Online Connect — Build Specification
 
 This document is the single source of truth for the architecture, game rules, visual design tokens, and the
 contract between services. Every agent working on this repository must follow it. The TypeScript contract in
 `packages/shared/src/types.ts` is normative — if this document and the types disagree, the types win and this
 document must be fixed.
 
+## Hosted sessions and unified players
+
+This section supersedes the single-game and separate wall/button routing described in the older sections below.
+
+- `/` is session discovery and creation; it does not redirect. `/admin`, `/monitor` and `/player` carry a
+  `?session=<uuid>` query. Host login uses only the password chosen at session creation. An optional,
+  separate entry password gates player and spectator state. `/button` and `/wall` redirect to `/player`.
+- `hosted_sessions` (migration `003_hosted_sessions.sql`) stores session metadata, salted scrypt password
+  hashes, the game snapshot, and an isolated JSON pack library. A new library copies the installation’s
+  template packs; subsequent edits affect only that host. Closed sessions are excluded from discovery
+  and restore. The global legacy game API remains for older integrations, isolated from session games.
+- `SessionRegistry` owns one `GameStore`, FIFO action queue, `GameTimer`, and pair of socket namespaces per
+  session (`/sessions/<id>` and `/sessions/<id>/admin`). Startup restores every open session and marks
+  saved players disconnected. Host and entry JWTs are scoped to one session; entry tokens cannot control games.
+- REST adds `GET/POST /api/sessions`, `POST /api/sessions/:id/host`, `POST /api/sessions/:id/join`, and
+  owner-authorized `DELETE /api/sessions/:id`. Existing state and admin endpoints take `X-Session-Id`.
+  Authentication and dependency selection happen per request, without a mutable process-wide selection.
+- `wall:assignPlayer {playerId}` chooses a connected player on the current wall’s team; null revokes the
+  assignment. The public projection includes `wallPlayerId`. Socket tile taps verify the socket’s joined
+  identity, assignment and team inside the store queue. A new wall clears the assignment. Disconnects
+  disable taps; the host may reassign at any time while no buzzer check is active.
+- `buzzer:check` begins a readiness check between live questions/walls. While active, `player:buzz` adds
+  that joined player to a deduplicated `buzzerCheck.confirmed` list without scoring or taking a live buzz.
+  `buzzer:skip` finishes the check, including when some players have not confirmed. Normal round actions
+  wait until the host finishes/skips. Restarting a check clears confirmations.
+- `/player` keeps one session-scoped identity. It displays waiting/team status, the assigned wall, or the
+  buzzer during Missing Vowels and readiness checks. Session-specific storage prevents identities/tokens
+  from crossing hosts. Multiple tabs for one player retain the existing last-socket presence semantics.
+- Media URLs remain object-key based. Session pack libraries share existing assets, so automatic global
+  orphan deletion is disabled once a hosted session is loaded/created, avoiding cross-session data loss.
+- The desktop launcher opens session discovery; connection statistics aggregate the active namespaces.
+
 ## 1. Goals
 
-* A self-hosted simulation of the BBC quiz "Only Connect" that runs with a single `docker compose up` — or,
+* A self-hosted connections quiz called "Online Connect" that runs with a single `docker compose up` — or,
   since V4, from a single portable Windows executable with no Docker on the machine (§2, §11).
 * Screens (all served by the `client` container, behind one port, default `80`):
   * `/monitor` — public big screen the audience and the teams watch. No auth.
@@ -36,12 +68,12 @@ browser ──:80──> client (nginx) ──/api, /socket.io──> api (Node 
                                                          ├──> db (Postgres 16)
                                                          └──> minio (S3-compatible bucket "media")
 
-Windows app (OnlyConnect-<version>.exe, Electron; docs/DESKTOP.md):
+Windows app (OnlineConnect-<version>.exe, Electron; docs/DESKTOP.md):
 browser ──:80──> Electron main process
                    ├── Fastify API + socket.io (api/src bundled by esbuild, started with startEmbedded())
                    │     ├── serves client/dist itself (SERVE_CLIENT_DIR)
-                   │     ├── PGlite — Postgres 17 in WASM, files in OnlyConnect-data/db/ (DATABASE_DRIVER=pglite)
-                   │     └── media files in OnlyConnect-data/media/ (STORAGE_DRIVER=fs)
+                   │     ├── PGlite — Postgres 17 in WASM, files in OnlineConnect-data/db/ (DATABASE_DRIVER=pglite)
+                   │     └── media files in OnlineConnect-data/media/ (STORAGE_DRIVER=fs)
                    └── control window (status, addresses, links, statistics, settings, log) ── IPC
 ```
 
@@ -64,7 +96,7 @@ browser ──:80──> Electron main process
   everywhere, ESM.
 * **`packages/shared`** — types (`src/types.ts`), the pure game engine (`src/engine/*`: reducers and selectors,
   no I/O), the public-state projection, and vitest unit tests. Both api and client import it as
-  `@only-connect/shared`.
+  `@online-connect/shared`.
 * **`api`** — Fastify 4 + socket.io 4 + `pg` + `@aws-sdk/client-s3` + `@fastify/multipart` + `jsonwebtoken` +
   `zod` (V4 adds `@electric-sql/pglite`, `@fastify/static`, `yazl` / `yauzl` for the pack bundle). Holds the
   authoritative in-memory `GameState`, persists every change to the database (`games.state` JSONB),
@@ -73,7 +105,7 @@ browser ──:80──> Electron main process
   app can run the same boot sequence in-process; the CLI `start()` and `startEmbedded()` share one `boot()`.
 * **`client`** — Vite 5 + React 18 + react-router 6 + socket.io-client. Plain CSS with custom properties (no UI
   framework). Built to static files and served by nginx, which proxies `/api/` and `/socket.io/` to `api:3000`.
-* **`db`** — `postgres:16-alpine`, user `admin`, password `12346789`, db `onlyconnect`, named volume.
+* **`db`** — `postgres:16-alpine`, user `admin`, password `12346789`, db `onlineconnect`, named volume.
 * **`minio`** — `minio/minio`, root user `admin` / `12346789`, named volume. A one-shot `minio-init` service
   (`minio/mc`) creates the `media` bucket. Console published on `9001` **on the loopback interface only**
   (`MINIO_CONSOLE_BIND`, default `127.0.0.1`).
@@ -103,7 +135,7 @@ browser ──:80──> Electron main process
 │   └── src/ (server.ts, config.ts, db.ts, storage.ts, auth.ts, game/, routes/, sockets/, seed/,
 │             db/pg.ts db/pglite.ts, storage/s3.ts storage/fs.ts,   # V4 drivers behind the facades
 │             embed.ts)                                             # V4 startEmbedded() for the desktop app
-├── desktop/                     # V4 Electron app (Windows exe), workspace @only-connect/desktop
+├── desktop/                     # V4 Electron app (Windows exe), workspace @online-connect/desktop
 │   ├── package.json  electron-builder.yml  esbuild.mjs  build/icon.ico
 │   ├── src/shared/ipc.ts        # the IPC contract (types only)
 │   ├── src/main/                # main.ts, settings.ts, server.ts, addresses.ts, firewall.ts, logs.ts
@@ -136,7 +168,7 @@ browser ──:80──> Electron main process
 * Desktop (V4, workspace `desktop`, after the root build): `npm run build -w desktop` (esbuild bundle of
   `api/src/embed.ts` → `dist/server/api.mjs`, copies `api/migrations` and `client/dist`, compiles main /
   preload / renderer), `npm start -w desktop` (`electron .`, development), `npm run dist:win -w desktop`
-  (`electron-builder --win portable --x64` → `desktop/release/OnlyConnect-<version>.exe`),
+  (`electron-builder --win portable --x64` → `desktop/release/OnlineConnect-<version>.exe`),
   `npm test -w desktop` (vitest), `npm run typecheck -w desktop`.
 * Verification scripts (V4, all Docker-only): `scripts/dist-win.sh` (the exe, built in
   `electronuserland/builder:22-wine`), `scripts/desktop-smoke.sh` (the real Electron app headless under xvfb in the
@@ -455,14 +487,14 @@ JWT secret from `.env`, 12 h expiry):
 * `GET  /api/admin/packs/:id/export` → the `Pack` JSON as a download; `POST /api/admin/packs/import` body `Pack`
   (same schema as PUT) → `Pack` (new ids). Media is referenced by key, not copied.
 * **Pack bundle (V4).** `GET /api/admin/packs/:id/export.zip` → `application/zip`,
-  `Content-Disposition: attachment; filename="<safe name>.only-connect.zip"`, streamed (yazl) with the media
+  `Content-Disposition: attachment; filename="<safe name>.online-connect.zip"`, streamed (yazl) with the media
   read from the object store. Zip layout (store or deflate, no directory entries required):
-  `manifest.json` `{ "format": "only-connect-pack", "version": 1, "exportedAt": "<ISO>", "name": "<pack name>",
+  `manifest.json` `{ "format": "online-connect-pack", "version": 1, "exportedAt": "<ISO>", "name": "<pack name>",
   "warnings"?: ["media uploads/x not found", …] }` (a missing object is skipped and listed there), `pack.json`
   (exactly the JSON export), `media.json` `[{ "key", "mime", "size", "originalName" }, …]` and one `media/<key>`
   entry per key the pack references (`mediaKeysOf`, `seed/` keys included when referenced).
   `POST /api/admin/packs/import` keeps the JSON body **and** accepts `multipart/form-data` with a `file` field
-  holding a `.only-connect.json` or a `.only-connect.zip` (sniffed by content: `PK\x03\x04` → zip, else JSON;
+  holding a `.online-connect.json` or a `.online-connect.zip` (sniffed by content: `PK\x03\x04` → zip, else JSON;
   multipart limit `MAX_IMPORT_BYTES`, per-entry limit `MAX_UPLOAD_BYTES`, read from the temp file with yauzl,
   never fully in memory). Zip import validates `manifest.json` (`format`, `version === 1`) and `pack.json`
   (`packInputSchema`), creates the pack with a new id, then for every `media/<key>` entry whose key passes the
@@ -538,7 +570,7 @@ interface Database extends Queryable {
   memory, tests only); it is created on first boot and holds PGlite's own Postgres cluster files (`base/`,
   `global/`, `pg_wal/`, `PG_VERSION`, …) — opaque, backed up by copying the whole directory with the server
   stopped, never shared between two running processes. The migration runner skips the advisory lock
-  (single-process). The Windows app puts it at `OnlyConnect-data/db/`.
+  (single-process). The Windows app puts it at `OnlineConnect-data/db/`.
 * **Same migrations, same rows**: the very same `api/migrations/*.sql` files run on both drivers (recorded in
   `schema_migrations`); the migrations directory is overridable (`setMigrationsDir(dir)`) because the desktop
   bundle ships the `.sql` files next to the bundled API. Both drivers return identical row shapes — `jsonb`
@@ -676,7 +708,7 @@ silhouette), `question-mark.svg` (optional — the `?` can be text).
 
 ### /monitor
 States rendered from `PublicGameState.phase`:
-* `lobby` — blue ring background, title "ONLY CONNECT", the playing teams' names (`activeTeams`, 2 to 4 chips
+* `lobby` — blue ring background, title "ONLINE CONNECT", the playing teams' names (`activeTeams`, 2 to 4 chips
   in creation order, each in its team colour), connected player count.
 * `connections` / `sequences`:
   * `selecting` — the hieroglyph grid of the round's `available` glyphs (3 columns up to 6, 4 columns for
@@ -814,7 +846,7 @@ States rendered from `PublicGameState.phase`:
   time-up), vowels buzz/lock/judging, and projection (no leaks of answers). `api` has a smoke test for auth and
   the actions route (can use `vitest` with the engine and an in-memory repository mock).
 
-## 10. Engine API (`@only-connect/shared`, `src/engine/index.ts`)
+## 10. Engine API (`@online-connect/shared`, `src/engine/index.ts`)
 
 All pure, synchronous, deterministic. Never mutate inputs; return new state objects.
 
@@ -1046,17 +1078,17 @@ Behavioural details the engine must implement (in addition to §3):
 ## 11. Desktop app (Windows, no Docker) — V4
 
 The Windows app is the compose stack's API, client and database folded into one portable executable
-(`OnlyConnect-<version>.exe`, Electron, x64, no installer). The design record with every detail is
+(`OnlineConnect-<version>.exe`, Electron, x64, no installer). The design record with every detail is
 [`docs/DESKTOP.md`](DESKTOP.md); this section is the condensed contract. Out of scope: macOS / Linux builds,
 installer, auto-update, code signing, tray icon, HTTPS, running as a Windows service.
 
-* **Workspace** `desktop/` (`@only-connect/desktop`, version `4.0.0`, shown via `app.getVersion()`). Electron
+* **Workspace** `desktop/` (`@online-connect/desktop`, version `4.0.0`, shown via `app.getVersion()`). Electron
   (exact pinned version ≥ 44), `electron-builder` 26, `esbuild`, `@electric-sql/pglite` as a runtime dependency
   kept outside the bundle and `asarUnpack`ed (`.wasm` / `.data` files). `esbuild.mjs` bundles
   `api/src/embed.ts` → `dist/server/api.mjs` (externals: `@electric-sql/pglite`, `pg`, `@aws-sdk/*`), copies
   `api/migrations` → `dist/server/migrations` and `client/dist` → `dist/client`, compiles `src/main`,
-  `src/preload` (cjs) and `src/renderer`. `electron-builder.yml`: appId `com.onlyconnect.desktop`, productName
-  "Only Connect", `win: portable x64`, `artifactName OnlyConnect-${version}.exe`, icon `build/icon.ico`.
+  `src/preload` (cjs) and `src/renderer`. `electron-builder.yml`: appId `com.onlineconnect.desktop`, productName
+  "Online Connect", `win: portable x64`, `artifactName OnlineConnect-${version}.exe`, icon `build/icon.ico`.
 * **Embedded start** (`api/src/embed.ts`): `startEmbedded({ port, host?, dataDir, clientDir, migrationsDir,
   adminUsername, adminPassword, jwtSecret, logLevel?, logStream? })` builds the config itself
   (`DATABASE_DRIVER=pglite`, `PGLITE_DIR=<dataDir>/db`, `STORAGE_DRIVER=fs`, `MEDIA_DIR=<dataDir>/media`,
@@ -1067,8 +1099,8 @@ installer, auto-update, code signing, tray icon, HTTPS, running as a Windows ser
   window). `EmbeddedStats` = `{ startedAt, connections: { monitor, wall, button, other, admin }, players,
   game: null | { phase, pack, teams: [{ id, name, score }] } }`, fired on connect / disconnect / state change,
   coalesced to ≥ 250 ms.
-* **Data directory**: `<PORTABLE_EXECUTABLE_DIR>/OnlyConnect-data` for the portable exe, otherwise
-  `app.getPath('userData')/OnlyConnect-data` (development, the Linux smoke test). Layout: `settings.json`,
+* **Data directory**: `<PORTABLE_EXECUTABLE_DIR>/OnlineConnect-data` for the portable exe, otherwise
+  `app.getPath('userData')/OnlineConnect-data` (development, the Linux smoke test). Layout: `settings.json`,
   `db/` (PGlite), `media/`, `logs/server.log` (rotated at 5 MB, one previous file).
   `settings.json` = `{ "port": 80, "adminUsername": "admin", "adminPassword": "12346789", "jwtSecret": "<random
   48 chars, generated on first run>", "autoStart": true, "preferredAddress": null }`; missing keys fall back to
@@ -1092,7 +1124,7 @@ installer, auto-update, code signing, tray icon, HTTPS, running as a Windows ser
      pack, active teams with scores; from `onStatsChange` and at least every 2 s.
   5. *Settings* — port, admin username / password (show-hide; also shown next to the admin link as
      "login admin / ••••••••" with a reveal), "Open data folder", "Allow through Windows Firewall" (Windows only:
-     `netsh advfirewall firewall add rule name="Only Connect" dir=in action=allow protocol=TCP localport=<port>`
+     `netsh advfirewall firewall add rule name="Online Connect" dir=in action=allow protocol=TCP localport=<port>`
      through `powershell Start-Process netsh -Verb RunAs`, outcome shown), "Start server when the app opens".
   6. *Log* — the last 300 server log lines (collapsible), "Copy log".
 * **IPC** (`desktop/src/shared/ipc.ts`, exposed by the preload as `window.oc`; the renderer never receives Node
@@ -1103,7 +1135,7 @@ installer, auto-update, code signing, tray icon, HTTPS, running as a Windows ser
   Address[], selectedAddress, settings (without jwtSecret), stats: EmbeddedStats | null }`; `ServerState` is
   `stopped` | `starting` | `running { port, startedAt }` | `stopping` | `failed { code, message }`;
   `Address` = `{ address, adapter, kind: 'vpn' | 'lan' | 'other' }`.
-* **Pack exchange with the compose stack**: the pack bundle of §5 (`.only-connect.zip`) in both directions
+* **Pack exchange with the compose stack**: the pack bundle of §5 (`.online-connect.zip`) in both directions
   from the admin Packs page; the two databases are never copied into each other.
 * **Scripts and tests**: `npm run build|start|dist:win|test|typecheck -w desktop` (§2.2);
   `scripts/dist-win.sh` builds the exe in `electronuserland/builder:22-wine` with cached npm / Electron /

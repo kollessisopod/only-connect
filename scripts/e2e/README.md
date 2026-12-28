@@ -135,3 +135,18 @@ correct". Monitor: `.oc-scorestrip__chip--<id>` per playing team, `.oc-final__ro
 
 Running the script by hand (without the runner) also works; set `RESTART_MODE=skip` or the restart step will
 time out after 90 s and be reported as a failure.
+
+
+## Hosted-session browser check
+
+Run `sessions.mjs` against a disposable running server with seeded template packs:
+
+```sh
+BASE_URL=http://localhost:8097 node scripts/e2e/sessions.mjs
+```
+
+It creates and closes its own sessions, verifies password-only hosting and optional entry passwords,
+plays through wall assignment/reassignment and buzzer checks, checks isolation, reloads a player,
+and verifies session closure. It needs Playwright and Chromium. `PLAYWRIGHT_MODULE` can select an
+existing Playwright `index.mjs`; `OUT_DIR` sets the screenshot directory. Older `e2e.mjs` scenarios target
+the legacy single-game API and separate-screen flow; use `sessions.mjs` for the current hosting flow.

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import type { PublicGameState, TeamId } from '@only-connect/shared';
+import type { PublicGameState, TeamId } from '@online-connect/shared';
 import { ButtonView, type BuzzFeedback } from './ButtonView';
 import { JoinForm } from './JoinForm';
 import { BUTTON_FIXTURE_IDS, buildButtonFixtures, type ButtonFixture } from './fixtures';

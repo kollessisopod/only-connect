@@ -1,11 +1,11 @@
-# Only Connect — full stack. All credentials and ports come from the root .env file (docker compose reads it
+# Online Connect — full stack. All credentials and ports come from the root .env file (docker compose reads it
 # automatically; edit it there — .env.example mirrors it). Every variable has the documented default below,
 # so a fresh clone starts with `docker compose up --build` even before .env exists.
 #
 #   browser ──:${APP_PORT}──> client (nginx) ──/api, /socket.io──> api (Node 22) ──> db (Postgres 16)
 #                                                                                └──> minio (S3 bucket "media")
 
-name: only-connect
+name: online-connect
 
 # Container logs are rotated (the default json-file driver keeps them forever).
 x-logging: &logging
@@ -25,7 +25,7 @@ services:
       # it later see README "Changing credentials".
       POSTGRES_USER: ${POSTGRES_USER:-admin}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-12346789}
-      POSTGRES_DB: ${POSTGRES_DB:-onlyconnect}
+      POSTGRES_DB: ${POSTGRES_DB:-onlineconnect}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -72,7 +72,7 @@ services:
       NODE_ENV: production
       PORT: 3000
       LOG_LEVEL: ${LOG_LEVEL:-info}
-      DATABASE_URL: postgres://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-12346789}@db:5432/${POSTGRES_DB:-onlyconnect}
+      DATABASE_URL: postgres://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-12346789}@db:5432/${POSTGRES_DB:-onlineconnect}
       S3_ENDPOINT: http://minio:9000
       S3_REGION: us-east-1
       S3_ACCESS_KEY: ${MINIO_ROOT_USER:-admin}

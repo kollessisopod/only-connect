@@ -1,8 +1,8 @@
 # electron-builder configuration for Windows portable and Linux Debian packages.
 # Build with scripts/dist-win.sh or scripts/dist-deb.sh (Docker).
-appId: com.onlyconnect.desktop
-productName: Only Connect
-copyright: Copyright (c) 2026 Only Connect contributors
+appId: com.onlineconnect.desktop
+productName: Online Connect
+copyright: Copyright (c) 2026 Online Connect contributors
 
 directories:
   output: release
@@ -34,13 +34,13 @@ win:
       arch:
         - x64
   icon: build/icon.ico
-  artifactName: OnlyConnect-${version}.exe
+  artifactName: OnlineConnect-${version}.exe
 
 portable:
-  artifactName: OnlyConnect-${version}.exe
+  artifactName: OnlineConnect-${version}.exe
 
 extraMetadata:
-  homepage: https://github.com/kollessisopod/only-connect
+  homepage: https://github.com/kollessisopod/online-connect
 
 linux:
   target:
@@ -48,10 +48,10 @@ linux:
       arch:
         - x64
   icon: build/icon.png
-  executableName: only-connect
+  executableName: online-connect
   category: Game
-  maintainer: Only Connect contributors
-  artifactName: OnlyConnect-${version}-${arch}.deb
+  maintainer: Online Connect contributors
+  artifactName: OnlineConnect-${version}-${arch}.deb
 
 deb:
-  packageName: only-connect
+  packageName: online-connect

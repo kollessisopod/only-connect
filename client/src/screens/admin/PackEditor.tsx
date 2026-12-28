@@ -1,3 +1,4 @@
+import { sessionPath } from '../../lib/session';
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -17,7 +18,7 @@ import {
   type QuestionRound,
   type VowelGroup,
   type Wall,
-} from '@only-connect/shared';
+} from '@online-connect/shared';
 import { Hieroglyph } from '../../components/Hieroglyph';
 import { Tile } from '../../components/Tile';
 import { useDirtyGuard } from './guard';
@@ -133,7 +134,7 @@ export function PackEditor({ packs, packId, backPath = '/admin/packs', initialPa
 
   const back = () => {
     if (dirty) setConfirmLeave(true);
-    else navigate(backPath);
+    else navigate(sessionPath(backPath));
   };
 
   if (loadError) {
@@ -141,7 +142,7 @@ export function PackEditor({ packs, packId, backPath = '/admin/packs', initialPa
       <div className="adm-page">
         <Notice tone="bad">{loadError}</Notice>
         <p>
-          <Link to={backPath}>Back to packs</Link>
+          <Link to={sessionPath(backPath)}>Back to packs</Link>
         </p>
       </div>
     );
@@ -186,7 +187,7 @@ export function PackEditor({ packs, packId, backPath = '/admin/packs', initialPa
             onConfirm={() => {
               setPack(savedJson ? (JSON.parse(savedJson) as Pack) : pack);
               setConfirmLeave(false);
-              navigate(backPath);
+              navigate(sessionPath(backPath));
             }}
             onCancel={() => setConfirmLeave(false)}
           />

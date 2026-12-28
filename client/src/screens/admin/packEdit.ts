@@ -19,7 +19,7 @@ import {
   type VowelGroup,
   type Wall,
   type WallGroup,
-} from '@only-connect/shared';
+} from '@online-connect/shared';
 import { newId } from './ui';
 
 export function questionsFor(pack: Pack, round: QuestionRound): Question[] {

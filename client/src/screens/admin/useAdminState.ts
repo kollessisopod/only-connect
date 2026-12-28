@@ -1,3 +1,4 @@
+import { sessionId } from '../../lib/session';
 /**
  * Admin-side game state: a dedicated socket.io connection to the "/admin" namespace (JWT in the handshake)
  * that receives the full GameState, plus `dispatch` which POSTs AdminActions through the REST API.
@@ -10,7 +11,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
-import type { AdminAction, AdminServerToClientEvents, GameState, PublicStateMessage } from '@only-connect/shared';
+import type { AdminAction, AdminServerToClientEvents, GameState, PublicStateMessage } from '@online-connect/shared';
 import { ApiError, UNAUTHORIZED_EVENT, clearToken, getAdminState, sendAction } from '../../lib/api';
 import { recordServerNow } from '../../lib/clock';
 import { getSocket } from '../../lib/socket';
@@ -21,7 +22,7 @@ export type AdminSocket = Socket<AdminServerToClientEvents, Record<string, never
 
 /** Creates the admin namespace socket; a fresh instance per token so a re-login re-authenticates. */
 export function createAdminSocket(token: string): AdminSocket {
-  return io('/admin', {
+  return io(sessionId ? `/sessions/${sessionId}/admin` : '/admin', {
     path: '/socket.io',
     auth: { token },
     transports: ['websocket', 'polling'],

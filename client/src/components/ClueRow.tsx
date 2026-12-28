@@ -1,4 +1,4 @@
-import type { ClueKind, PublicClue } from '@only-connect/shared';
+import type { ClueKind, PublicClue } from '@online-connect/shared';
 import { memo, type CSSProperties, type ReactNode } from 'react';
 import { InlineSvg } from './InlineSvg';
 import { PointsBadge, type PointsClock } from './PointsBadge';

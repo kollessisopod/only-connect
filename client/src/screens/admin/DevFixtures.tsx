@@ -8,7 +8,7 @@
  */
 import { useMemo, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
-import type { GameState } from '@only-connect/shared';
+import type { GameState } from '@online-connect/shared';
 import { GameControl } from './GameControl';
 import { DirtyContext } from './guard';
 import { PackEditor } from './PackEditor';

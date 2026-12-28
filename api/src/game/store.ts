@@ -32,7 +32,7 @@ import {
   type GameState,
   type PublicStateMessage,
   type TeamId,
-} from '@only-connect/shared';
+} from '@online-connect/shared';
 import type { GamePersistence } from './persistence.js';
 
 export interface StoreLogger {
@@ -64,7 +64,7 @@ const silent: StoreLogger = { info() {}, warn() {}, error() {}, debug() {} };
  * titles on the monitor — `cue:stop` is the correction). Timer-fired actions (`q:timeUp` / `wall:timeUp`
  * with `who: 'timer'`) never enter the history either: only what the admin sent (`who === 'admin'`) does.
  */
-const NOT_UNDOABLE = new Set<AdminAction['type']>(['game:new', 'game:undo', 'cue:play', 'cue:stop']);
+const NOT_UNDOABLE = new Set<AdminAction['type']>(['game:new', 'game:undo', 'cue:play', 'cue:stop', 'buzzer:check', 'buzzer:skip', 'wall:assignPlayer']);
 
 export function isUndoableAdminAction(action: GameAction, who: string | undefined): action is AdminAction {
   if (who !== 'admin') return false;
@@ -214,7 +214,10 @@ export class GameStore {
     const receivedAt = this.now();
     return this.enqueue(async () => {
       if (action.type === 'game:new') throw new GameError('use newGame() for game:new', 'invalid_action');
-      if (action.type === 'game:undo') return this.applyUndo(meta);
+      if (action.type === 'game:undo') {
+        if (this.state?.buzzerCheck?.active) throw new GameError('Finish or skip the buzzer check before undoing', 'buzzer_check_active');
+        return this.applyUndo(meta);
+      }
       const previous = this.state;
       if (!previous) throw new GameError('no game in progress — start one first', 'no_game');
       if (guard && !guard(previous)) throw new GameError(`${action.type} no longer applies to the current state`, 'stale_deadline');
@@ -263,6 +266,8 @@ export class GameStore {
       // undoing an unrelated action would bring back a stopped cue — its old nonce reads as a new request on
       // the monitor and the opening clip replays mid-show — or cut a playing one.
       cue: current.cue ?? null,
+      buzzerCheck: current.buzzerCheck,
+      wallPlayerId: entry.before.wall?.current?.wallId === current.wall?.current?.wallId ? current.wallPlayerId : null,
       version: current.version + 1,
       updatedAt: this.now(),
       undoable: this.undoableType(),

@@ -19,7 +19,7 @@
  * one diff and their stings would play seconds or minutes late.
  */
 import { useEffect, useRef } from 'react';
-import { questionClockRunning, type PublicGameState, type PublicStateMessage } from '@only-connect/shared';
+import { questionClockRunning, type PublicGameState, type PublicStateMessage } from '@online-connect/shared';
 import { LoopPlayer, buzzerSound, playSfx, preloadSfx, type BuzzerSound, type SfxName } from '../../lib/sfx';
 import { useServerClock } from './serverClock';
 

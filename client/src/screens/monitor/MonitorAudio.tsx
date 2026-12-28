@@ -9,7 +9,7 @@
  * screen (`audioHoldUntil`), with the hold dropped if the request is withdrawn or superseded meanwhile.
  */
 import { useEffect, useRef } from 'react';
-import { QUESTION_INTRO_MS, QUESTION_INTRO_PHASES, questionIntroPhase, type PublicGameState, type PublicStateMessage } from '@only-connect/shared';
+import { QUESTION_INTRO_MS, QUESTION_INTRO_PHASES, questionIntroPhase, type PublicGameState, type PublicStateMessage } from '@online-connect/shared';
 import { mediaUrl } from '../../lib/api';
 import { useServerClock } from './serverClock';
 

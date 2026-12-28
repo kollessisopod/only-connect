@@ -430,6 +430,10 @@ export interface GameState {
    */
   activeTeams?: TeamId[];
   players: Player[];
+  /** Player authorised by the host to operate the current wall. */
+  wallPlayerId?: string | null;
+  /** A practice press confirms readiness without affecting scores or live buzz races. */
+  buzzerCheck?: { active: boolean; confirmed: string[] };
   /**
    * Before V3.2: which team started round 1 (round 2 started with the other). Kept only to derive the
    * round orders of old states; new games do not set it — the host chooses an order at every `round:start`.
@@ -587,6 +591,10 @@ export interface PublicGameState {
   /** The playing teams in creation order (resolved, 2..4). */
   activeTeams: TeamId[];
   players: Player[];
+  /** Player authorised by the host to operate the current wall. */
+  wallPlayerId?: string | null;
+  /** A practice press confirms readiness without affecting scores or live buzz races. */
+  buzzerCheck?: { active: boolean; confirmed: string[] };
   question: PublicQuestionRoundState | null;
   wall: PublicWallRoundState | null;
   vowels: PublicVowelsRoundState | null;
@@ -613,6 +621,9 @@ export type PublicStateMessage = PublicGameState | NoGameState;
 
 /** Actions only the game master may send (REST /api/admin/actions). */
 export type AdminAction =
+  | { type: 'wall:assignPlayer'; playerId: string | null }
+  | { type: 'buzzer:check' }
+  | { type: 'buzzer:skip' }
   /**
    * Starts a game with 2..4 distinct teams (V3.2). `teams[i].name` empty → DEFAULT_TEAM_NAMES. Fails with
    * `not_enough_walls` when the pack has fewer walls than teams.

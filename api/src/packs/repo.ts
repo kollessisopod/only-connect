@@ -15,7 +15,7 @@ import {
   type Question,
   type VowelGroup,
   type Wall,
-} from '@only-connect/shared';
+} from '@online-connect/shared';
 import { query, withTransaction, type Queryable } from '../db.js';
 import type { PackInput } from './schema.js';
 

@@ -44,6 +44,7 @@ function glyphOnScreen(s: GameState): Hieroglyph | null {
 }
 
 const ALL_ADMIN_TYPES: AdminAction['type'][] = [
+  'buzzer:check', 'buzzer:skip', 'wall:assignPlayer',
   'game:new', 'game:setTeamName', 'game:adjustScore', 'game:removePlayer', 'game:lobby', 'game:undo', 'round:start',
   'q:select', 'q:reveal', 'q:correct', 'q:incorrect', 'q:stealCorrect', 'q:stealIncorrect', 'q:void', 'q:next',
   'wall:select', 'wall:start', 'wall:timeUp', 'wall:abort', 'wall:resolve', 'wall:connectionCorrect',
@@ -620,6 +621,9 @@ describe('engine verification — full game with frozen inputs', () => {
 
       for (const type of ALL_ADMIN_TYPES) {
         switch (type) {
+          case 'wall:assignPlayer':
+            expect(applies(s, { type, playerId: null })).toBe(allowed.has(type));
+            break;
           case 'game:new':
             // Handled by the host via createGame; listed for the console but never applied by the engine.
             expect(allowed.has(type)).toBe(true);

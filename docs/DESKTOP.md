@@ -1,14 +1,22 @@
-# Only Connect without Docker — the Windows app (Version 4)
+# Online Connect without Docker — the Windows app (Version 4)
+
+> Hosting now supports multiple sessions. The launcher opens the home page to create or join a session;
+> host passwords are chosen there without usernames. Share the session’s `/player?session=<id>` link.
+> Players switch automatically between their assigned wall and the buzzer. The database includes
+> `003_hosted_sessions.sql`, and launcher statistics aggregate all sessions. Older single-game screen and
+> global-credential descriptions below are retained as implementation history; `docs/SPEC.md`’s hosted
+> sessions section describes the current behavior.
+
 
 This document is the contract for Version 4: the same game served by **one portable Windows executable**
-(`OnlyConnect-<version>.exe`, no installer, no Docker, no Node on the machine) while the Docker compose
+(`OnlineConnect-<version>.exe`, no installer, no Docker, no Node on the machine) while the Docker compose
 deployment keeps working unchanged for a VM. Everything below is normative for the implementation; §9 lists
 what is deliberately out of scope.
 
 ## 1. Shape
 
 ```
-                    ┌──────────────────────── OnlyConnect.exe (Electron) ────────────────────────┐
+                    ┌──────────────────────── OnlineConnect.exe (Electron) ────────────────────────┐
 browser ──:80──►    │  Fastify API (api/src, bundled)  ── PGlite (Postgres in WASM, files on disk) │
  /admin /monitor    │     ├─ serves client/dist (SPA)   ── media files on disk (fs object store)    │
  /wall /button      │     └─ socket.io                                                             │
@@ -26,7 +34,7 @@ browser ──:80──►    │  Fastify API (api/src, bundled)  ── PGlite
   process over a small IPC contract (§6).
 * Players still reach the machine over the network (LAN, Hamachi, NetBird, Tailscale, ZeroTier…): the
   window lists every usable address and builds the links from the one the host picks.
-* Packs move between a Docker instance and the Windows app with the new **pack bundle** (`.only-connect.zip`,
+* Packs move between a Docker instance and the Windows app with the new **pack bundle** (`.online-connect.zip`,
   pack JSON + media, §5), exported and imported from the admin Packs page in both deployments.
 
 Nothing in `packages/shared`, the game engine, the socket protocol or the screens changes behaviour.
@@ -148,12 +156,12 @@ ensureStorage → seedDemo → store.load → GameTimer → attachSockets). `sta
 handlers and never calls `process.exit`. It must be callable again after `close()` in the same process
 (stop/start from the window).
 
-## 5. Pack bundle (`.only-connect.zip`)
+## 5. Pack bundle (`.online-connect.zip`)
 
 Zip layout (store or deflate, no directories required):
 
 ```
-manifest.json   { "format": "only-connect-pack", "version": 1, "exportedAt": "<ISO>", "name": "<pack name>" }
+manifest.json   { "format": "online-connect-pack", "version": 1, "exportedAt": "<ISO>", "name": "<pack name>" }
 pack.json       the Pack exactly as GET /api/admin/packs/:id/export returns it
 media.json      [{ "key": "uploads/…", "mime": "image/png", "size": 1234, "originalName": "x.png" }, …]
 media/<key>     one entry per key referenced by the pack (mediaKeysOf), including seed/ keys when referenced
@@ -161,11 +169,11 @@ media/<key>     one entry per key referenced by the pack (mediaKeysOf), includin
 
 Routes (admin JWT):
 
-* `GET /api/admin/packs/:id/export.zip` → `application/zip`, `Content-Disposition: attachment; filename="<safe name>.only-connect.zip"`,
+* `GET /api/admin/packs/:id/export.zip` → `application/zip`, `Content-Disposition: attachment; filename="<safe name>.online-connect.zip"`,
   streamed (yazl), media read from the object store; a missing object is skipped and listed in a
   `warnings` array inside `manifest.json` (`"warnings": ["media uploads/x not found"]`).
 * `POST /api/admin/packs/import` keeps accepting the plain JSON body **and** now also accepts
-  `multipart/form-data` with a `file` field holding either a `.only-connect.json` or a `.only-connect.zip`
+  `multipart/form-data` with a `file` field holding either a `.online-connect.json` or a `.online-connect.zip`
   (sniffed by content: `PK\x03\x04` → zip; else JSON). Multipart limit `MAX_IMPORT_BYTES`.
   Zip import: validate `manifest.json` (`format`, `version === 1`), validate `pack.json` with
   `packInputSchema`, create the pack with a **new id** (same as JSON import), then for every `media/<key>`
@@ -188,7 +196,7 @@ README "Export, import and backup" is rewritten around the bundle.
 
 ## 6. Desktop app — `desktop/`
 
-Workspace `@only-connect/desktop` (added to the root `workspaces`). Electron ≥ 44 (pin an exact version at
+Workspace `@online-connect/desktop` (added to the root `workspaces`). Electron ≥ 44 (pin an exact version at
 least two weeks old), `electron-builder` 26, `esbuild`, `@electric-sql/pglite` as a runtime dependency (kept
 outside the bundle and `asarUnpack`ed because of its `.wasm`/`.data` files).
 
@@ -197,8 +205,8 @@ outside the bundle and `asarUnpack`ed because of its `.wasm`/`.data` files).
 ```
 desktop/
   package.json            scripts: build (bundle api + copy client + compile main/preload/renderer), start (electron .), dist:win, test
-  electron-builder.yml    appId com.onlyconnect.desktop, productName "Only Connect", win: portable x64, artifactName OnlyConnect-${version}.exe,
-                          icon build/icon.ico (multi-size, generated from client/public/assets/only-connect-logo.png), asarUnpack pglite
+  electron-builder.yml    appId com.onlineconnect.desktop, productName "Online Connect", win: portable x64, artifactName OnlineConnect-${version}.exe,
+                          icon build/icon.ico (multi-size, generated from client/public/assets/online-connect-logo.png), asarUnpack pglite
   esbuild.mjs             bundles api/src/embed.ts → dist/server/api.mjs (externals: @electric-sql/pglite, pg, @aws-sdk/*), copies api/migrations → dist/server/migrations,
                           client/dist → dist/client, compiles src/main → dist/main, src/preload → dist/preload (cjs), src/renderer → dist/renderer
   src/shared/ipc.ts       the IPC contract below (types only)
@@ -211,7 +219,7 @@ desktop/
 ### 6.2 Data directory and settings
 
 * Portable build: electron-builder sets `PORTABLE_EXECUTABLE_DIR`; the data directory is
-  `<that>/OnlyConnect-data`. Otherwise (dev, Linux smoke test) `app.getPath('userData')/OnlyConnect-data`.
+  `<that>/OnlineConnect-data`. Otherwise (dev, Linux smoke test) `app.getPath('userData')/OnlineConnect-data`.
   Layout: `settings.json`, `db/` (PGlite), `media/`, `logs/server.log` (rotated at 5 MB, one previous file).
 * `settings.json`: `{ "port": 80, "adminUsername": "admin", "adminPassword": "12346789", "jwtSecret": "<random 48 chars, generated on first run>", "autoStart": true, "preferredAddress": null }`.
   Missing keys fall back to defaults; a corrupt file is renamed `settings.broken-<ts>.json` and recreated.
@@ -249,7 +257,7 @@ One window, about 920×680, resizable, dark theme, `contextIsolation: true`, `no
    phase and pack, active teams with scores; refreshed from `onStatsChange` and at least every 2 s.
 5. **Settings**: port, admin username/password (password field with show/hide; also displayed next to the
    admin link as "login admin / ••••••••" with a reveal), "Open data folder", "Allow through Windows
-   Firewall" (Windows only: runs `netsh advfirewall firewall add rule name="Only Connect" dir=in action=allow protocol=TCP localport=<port>`
+   Firewall" (Windows only: runs `netsh advfirewall firewall add rule name="Online Connect" dir=in action=allow protocol=TCP localport=<port>`
    through `powershell Start-Process netsh -Verb RunAs -ArgumentList …` under `$ErrorActionPreference = 'Stop'`
    with a try/catch that exits 1223 (ERROR_CANCELLED) when the UAC prompt is declined, so a declined prompt is
    reported as such and never as "Rule added"; shows the outcome), "Start server when the app opens" toggle.
@@ -303,7 +311,7 @@ object; the renderer never receives Node objects.
   (`electron-builder --win portable --x64`), `test` (vitest), `typecheck`.
 * `scripts/dist-win.sh` — builds the Windows exe **in Docker** (`electronuserland/builder:wine`, cached
   volumes for npm, Electron and electron-builder downloads): `npm ci`, root `npm run build`, `npm run build -w desktop`,
-  `npm run dist:win -w desktop`; output copied to `desktop/release/OnlyConnect-<version>.exe`. The same steps
+  `npm run dist:win -w desktop`; output copied to `desktop/release/OnlineConnect-<version>.exe`. The same steps
   run on a Windows machine with Node 22 as `npm ci && npm run build && npm run build -w desktop && npm run dist:win -w desktop`.
 * `scripts/desktop-smoke.sh` — Linux headless check of the real Electron app (Playwright's `_electron` in the
   Playwright image under `xvfb-run`, `--no-sandbox`): launches `desktop/dist/main/main.js` with a temp data

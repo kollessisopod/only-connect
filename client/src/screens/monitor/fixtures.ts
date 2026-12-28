@@ -26,7 +26,7 @@ import {
   type Question,
   type TeamId,
   type Wall,
-} from '@only-connect/shared';
+} from '@online-connect/shared';
 
 export const FIXTURE_IDS = [
   'none',

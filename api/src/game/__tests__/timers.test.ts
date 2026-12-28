@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { QUESTION_INTRO_MS, QUESTION_SECONDS, WALL_SECONDS } from '@only-connect/shared';
+import { QUESTION_INTRO_MS, QUESTION_SECONDS, WALL_SECONDS } from '@online-connect/shared';
 import { GameStore } from '../store.js';
 import { GameTimer, WallTimer, liveWallEndsAt, nextDeadline, questionClockEndsAt } from '../timers.js';
 import { InMemoryGamePersistence, InMemoryPackRepository, demoPack } from '../../__tests__/stubs.js';

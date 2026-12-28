@@ -3,7 +3,7 @@
 # the host. The repo is mounted read-write at /project because electron-builder writes desktop/release and
 # npm writes node_modules; downloads are cached in named volumes so a rebuild is quick.
 #
-#   scripts/dist-win.sh                      # -> desktop/release/OnlyConnect-<version>.exe
+#   scripts/dist-win.sh                      # -> desktop/release/OnlineConnect-<version>.exe
 #   IMAGE=electronuserland/builder:wine scripts/dist-win.sh      # another builder image tag (needs Node >= 22.12)
 #
 # On a Windows machine with Node 22 the same steps are:
@@ -40,9 +40,9 @@ docker run --rm \
     npm run dist:win -w desktop
   '
 
-EXE="$(ls -t "$ROOT"/desktop/release/OnlyConnect-*.exe 2>/dev/null | head -n 1 || true)"
+EXE="$(ls -t "$ROOT"/desktop/release/OnlineConnect-*.exe 2>/dev/null | head -n 1 || true)"
 if [ -z "$EXE" ]; then
-  echo "no OnlyConnect-*.exe found under desktop/release" >&2
+  echo "no OnlineConnect-*.exe found under desktop/release" >&2
   exit 1
 fi
 SIZE="$(du -h "$EXE" | cut -f1)"

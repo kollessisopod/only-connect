@@ -162,6 +162,8 @@ export function projectPublic(state: GameState, now: number): PublicGameState {
     packName: state.pack.name,
     teams: projectTeams(state),
     activeTeams: activeTeams(state),
+    wallPlayerId: state.wallPlayerId ?? null,
+    buzzerCheck: state.buzzerCheck ? { active: state.buzzerCheck.active, confirmed: [...state.buzzerCheck.confirmed] } : undefined,
     players: state.players.map((p) => ({
       id: p.id,
       name: p.name,

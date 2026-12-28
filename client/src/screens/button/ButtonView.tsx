@@ -6,7 +6,7 @@ import {
   type PublicGameState,
   type PublicStateMessage,
   type TeamId,
-} from '@only-connect/shared';
+} from '@online-connect/shared';
 import { AnswerBar, Background, TeamBar, teamBackground, teamToneStyle } from '../../components';
 import './Button.css';
 
@@ -119,6 +119,10 @@ export function buzzerStatus(state: PublicStateMessage | null, player: ButtonPla
     return { enabled: false, title: "Missing Vowels hasn't started yet", detail: 'No game is running', tone: 'neutral' };
   }
   const game = state;
+  if (game.buzzerCheck?.active) {
+    const confirmed = game.buzzerCheck.confirmed.includes(player.playerId);
+    return { enabled: !confirmed, title: confirmed ? 'Buzzer confirmed!' : 'Buzzer check', detail: confirmed ? 'Waiting for the host to continue' : 'Press once so your host knows you’re ready', tone: confirmed ? 'good' : 'live' };
+  }
   const vowels = game.phase === 'vowels' ? game.vowels : null;
   if (!vowels) {
     if (game.phase === 'final') return finalStatus(game, player);

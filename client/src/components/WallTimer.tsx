@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { WALL_SECONDS } from '@only-connect/shared';
+import { WALL_SECONDS } from '@online-connect/shared';
 import './WallTimer.css';
 
 export interface WallTimerProps {

@@ -1,10 +1,10 @@
 <div align="center">
 
-# Only Connect
+# Online Connect
 
 **Host your own evening of connections, sequences, walls, and missing vowels.**
 
-A self-hosted quiz game inspired by *Only Connect*, with a big-screen display, a host console,
+A self-hosted quiz game with a big-screen display, a host console,
 a touch-friendly Connecting Wall, and phone buzzers for two to four teams.
 
 [Get started](#get-started) · [How to play](#how-to-play) · [Create question packs](#create-question-packs) · [Contribute](#contributing)
@@ -27,7 +27,7 @@ Debian/Ubuntu, or host the full stack with Docker. A complete demo pack is inclu
 
 The host controls reveals, judges answers, awards steals, and chooses the order of play. Built-in timers,
 scorekeeping, undo, and manual score adjustments help keep the game moving. Text, picture, and audio clues
-are supported, and the current game survives a server restart.
+are supported. Multiple hosts can run independent sessions at once; each session’s game, passwords, and pack library survive a server restart.
 
 <table>
   <tr>
@@ -52,30 +52,30 @@ Choose how to run the **host**. Players only need a browser and a network connec
 
 Desktop builds include the server, database, media store, and game screens. No Node.js or Docker installation
 is needed to **run** them. Build instructions are below; check the repository's
-[Releases](https://github.com/kollessisopod/only-connect/releases) for published binaries.
+[Releases](https://github.com/kollessisopod/online-connect/releases) for published binaries.
 
 ### Windows
 
-1. Put `OnlyConnect-4.0.0.exe` in a writable folder, such as a folder inside Documents.
+1. Put `OnlineConnect-4.0.0.exe` in a writable folder, such as a folder inside Documents.
 2. Open it and wait for the server to start. The first launch creates the database and demo pack.
 3. Allow access through Windows Firewall so other devices can join.
-4. Use the **Admin** and **Monitor** links in the control window, and share the **Buzzer** link with players.
+4. Open **Start or manage a session** in the control window. Create a session, then share its **Player link** from the host console.
 
 The executable is unsigned, so Windows may show a publisher warning. You can also [build it from source](#build-desktop-packages).
-Your settings, packs, and media live in `OnlyConnect-data` next to the executable.
+Your settings, packs, and media live in `OnlineConnect-data` next to the executable.
 
 ### Debian / Ubuntu
 
 Install the downloaded package using its actual path. For example, if it is in Downloads:
 
 ```sh
-sudo apt install "$HOME/Downloads/OnlyConnect-4.0.0-amd64.deb"
+sudo apt install "$HOME/Downloads/OnlineConnect-4.0.0-amd64.deb"
 ```
 
-Launch **Only Connect** from the applications menu, or run:
+Launch **Online Connect** from the applications menu, or run:
 
 ```sh
-only-connect
+online-connect
 ```
 
 Use the links in the control window to open the screens. Data lives in the app's per-user configuration
@@ -89,8 +89,8 @@ server. Allow the selected port through your firewall for other devices to conne
 Clone the repository and enter it:
 
 ```sh
-git clone https://github.com/kollessisopod/only-connect.git
-cd only-connect
+git clone https://github.com/kollessisopod/online-connect.git
+cd online-connect
 ```
 
 Review the root `.env` file before starting. It is currently tracked in the repository;
@@ -102,13 +102,14 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Once `api` and `client` are healthy, open **http://localhost/admin**. The first start runs database
+Once `api` and `client` are healthy, open **http://localhost/**. The first start runs database
 migrations and seeds the demo pack and its media.
 
-The default admin login is **`admin` / `12346789`**, unless you changed it in `.env`.
-The desktop app starts with the same login; change it in its Settings and restart the server.
+Choose **Start new host**, give the session a name, and choose a host password (at least 8 characters).
+No username is needed. Optionally set a separate player entry password; leave it blank for an open session.
+The older environment admin credentials are retained only for the legacy API, not the session login screen.
 
-To use a different Docker port, set `APP_PORT=8080` in `.env`, then open `http://localhost:8080/admin`.
+To use a different Docker port, set `APP_PORT=8080` in `.env`, then open `http://localhost:8080/`.
 Stop the stack with `docker compose down`; its named volumes keep your data.
 
 ## Set up the screens
@@ -116,21 +117,20 @@ Stop the stack with `docker compose down`; its named volumes keep your data.
 Replace `<host>` with the host computer's reachable IP address, including `:8080` if you changed the port.
 Use `localhost` only on the host itself.
 
+The home page lists all active sessions. **Join game** opens the player screen, **Watch** opens the
+monitor, and **Host login** returns to the password-protected host console. Session-specific links carry
+`?session=<id>`; use the links from the home page or host console rather than dropping that query.
+
 | Screen | Address | Where to open it |
 | --- | --- | --- |
-| **Monitor** | `http://<host>/monitor` | TV, projector, or shared audience display |
-| **Admin** | `http://<host>/admin` | The host's laptop or private browser window |
-| **Wall** | `http://<host>/wall` | A tablet or touch display used by the playing team |
-| **Buzzer** | `http://<host>/button` | Each player's phone |
+| **Home** | `http://<host>/` | Create or choose a session |
+| **Monitor** | `http://<host>/monitor?session=<id>` | TV, projector, or audience display |
+| **Host** | `http://<host>/admin?session=<id>` | The host’s private browser window |
+| **Player** | `http://<host>/player?session=<id>` | Each player’s phone or tablet; switches between waiting, wall and buzzer |
 
-```mermaid
-flowchart LR
-    Host["Host computer · game server"]
-    Admin["Host console /admin"] --> Host
-    Host --> Monitor["Audience display /monitor"]
-    Wall["Team touch screen /wall"] <--> Host
-    Phones["Player phones /button"] <--> Host
-```
+Protected sessions require their entry password before players or spectators can see game state.
+Each browser remembers a separate player identity for each session. `/button` and `/wall` redirect to
+`/player`; they no longer provide a separate way to operate a hosted game’s wall.
 
 Keep the devices on the same Wi-Fi or LAN. For remote play, connect them through a shared VPN and use the
 host's VPN address. The desktop control window lists available addresses and builds the links for you.
@@ -140,12 +140,12 @@ Click once on the monitor page to enable sound.
 
 <img align="right" src="docs/images/phone-buzzer.png" alt="Phone buzzer showing a Missing Vowels clue and confirmation that the player buzzed first" width="195">
 
-1. Open **Admin → Game → New game**, choose the **Demo pack**, and name two teams.
-2. Have players open the buzzer link, enter a name, and select their team.
+1. Create a host session from the home page. In **Game → New game**, choose the **Demo pack** and name two teams.
+2. Share **Player link**. Players enter the session password if required, then their name and team.
 3. Start **Connections**, confirm the team order, and pick the team's chosen hieroglyph. Reveal clues and judge the answer from the host console.
-4. Continue with **Sequences**, then open the wall screen for **Connecting Wall**. Start the wall when the team is ready.
-5. Start **Missing Vowels**. Show a clue to open the buzzers; the first buzz received by the server locks out the others. Judge the answer and advance.
-6. Show **Final scores** to reveal the winner.
+4. Continue with **Sequences**, then **Connecting Wall**. Choose a wall and assign a connected player from the playing team in **Players**. That player’s `/player` screen becomes the wall; only they can tap its tiles. Start the wall when ready.
+5. Optionally choose **Check all buzzers** between questions or rounds. Each player presses once; the host sees confirmations and chooses **Finish check and continue** or **Skip remaining checks**. Start **Missing Vowels** to switch all player screens to buzzers. Show a clue to open the buzzers; the first buzz received by the server locks out the others. Judge the answer and advance.
+6. Show **Final scores** to reveal the winner. **End session** disconnects its players and removes it from the home page without affecting other hosts.
 
 The demo pack supports two teams. To play with three or four, choose a pack with four walls: every team
 needs a wall of its own. The host can change the suggested team order before each round.
@@ -194,7 +194,7 @@ The application itself serves HTTP.
 
 ### Keep your games and packs
 
-- **Desktop:** stop the server, then copy the entire `OnlyConnect-data` folder. Back it up before replacing
+- **Desktop:** stop the server, then copy the entire `OnlineConnect-data` folder. Back it up before replacing
   the Windows executable or installing an updated Debian package.
 - **Docker:** back up PostgreSQL and the MinIO media volume together. Persistent data is stored in the
   `pgdata` and `miniodata` named volumes. `docker compose down -v` deletes both.
@@ -234,8 +234,8 @@ scripts/dockernpm.sh "npm ci --no-audit --no-fund && npm run build && npm test &
 From the repository root, with Docker running:
 
 ```sh
-scripts/dist-win.sh    # desktop/release/OnlyConnect-4.0.0.exe
-scripts/dist-deb.sh    # desktop/release/OnlyConnect-4.0.0-amd64.deb
+scripts/dist-win.sh    # desktop/release/OnlineConnect-4.0.0.exe
+scripts/dist-deb.sh    # desktop/release/OnlineConnect-4.0.0-amd64.deb
 ```
 
 Both scripts install dependencies and build the application before packaging. They share cached downloads.
@@ -276,7 +276,7 @@ See the [game and API specification](docs/SPEC.md) and [desktop design notes](do
 ## Contributing
 
 Bug reports, question packs, documentation improvements, and code contributions are welcome.
-[Open an issue](https://github.com/kollessisopod/only-connect/issues) with steps to reproduce a problem,
+[Open an issue](https://github.com/kollessisopod/online-connect/issues) with steps to reproduce a problem,
 your deployment type, and relevant logs with credentials removed. For a larger change, describe the idea
 in an issue before implementing it.
 
@@ -284,8 +284,23 @@ Keep pull requests focused, run the build, tests, and type checks for code chang
 for UI changes. Use question-pack ZIP exports when sharing playable content, and include only media you
 have permission to share.
 
+## Upgrading after the rename
+
+Back up your data before upgrading. The desktop app now uses `OnlineConnect-data` and a new application
+ID. Move your existing data folder (including settings, database, and media) to that location before
+starting the renamed app. Development and installed builds also use a new application user-data location.
+
+Docker Compose now uses project name `online-connect` and database name `onlineconnect`. Existing
+volumes are not migrated automatically: preserve your previous Compose project name with `-p` and your
+existing `POSTGRES_DB` value to reuse them, or restore a backup into the new deployment.
+
+Pack exports now use `.online-connect.json` and `.online-connect.zip`. For an existing ZIP bundle, change
+`manifest.json`'s `format` value to `online-connect-pack` before importing it; the bundle layout and version
+are unchanged. JSON packs can still be imported directly. Repository links assume the GitHub repository
+has also been renamed to `online-connect`; changing these files does not rename the hosted repository.
+
 ## Project status and licensing
 
-This is an independent fan project inspired by the television quiz *Only Connect*, not an official BBC product.
+Online Connect is an independent quiz project, not an official BBC product.
 Original project code and documentation are available under the [MIT License](LICENSE).
 You may use, modify, and redistribute them, including commercially, while retaining the copyright and license notice.

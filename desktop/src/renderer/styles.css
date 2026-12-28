@@ -285,3 +285,6 @@ details.log pre {
   overflow-wrap: anywhere;
   user-select: text;
 }
+
+/* Keep legacy credential fields out of the per-session hosting UI. */
+[hidden] { display: none !important; }

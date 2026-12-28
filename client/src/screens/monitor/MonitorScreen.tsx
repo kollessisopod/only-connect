@@ -78,7 +78,7 @@ export function MonitorScreen() {
   useEffect(() => {
     void preloadHieroglyphs();
     const previous = document.title;
-    document.title = 'Only Connect — Monitor';
+    document.title = 'Online Connect — Monitor';
     return () => {
       document.title = previous;
     };

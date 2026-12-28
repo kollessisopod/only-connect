@@ -1,4 +1,4 @@
-import { WALL_LIVES } from '@only-connect/shared';
+import { WALL_LIVES } from '@online-connect/shared';
 import './WallLives.css';
 
 export interface WallLivesProps {

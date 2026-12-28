@@ -19,7 +19,7 @@ import {
   type PublicWallPlay,
   type PublicWallRoundState,
   type TeamId,
-} from '@only-connect/shared';
+} from '@online-connect/shared';
 import { useServerClock, type ServerClock } from './serverClock';
 import {
   AnswerBar,
@@ -236,12 +236,12 @@ function clock(seconds: number): string {
 // ---------------------------------------------------------------------------
 
 function TitleBlock({ children }: { children?: ReactNode }) {
-  // With the owner's backdrop image the "Only Connect" logo is already on screen, so the text title is dropped
+  // With the owner's backdrop image the "Online Connect" logo is already on screen, so the text title is dropped
   // and the content sits in the lower part of the frame, under the logo.
   const hasImage = Boolean(BACKGROUND_IMAGE);
   return (
     <div className={`oc-monitor__lobby${hasImage ? ' oc-monitor__lobby--image' : ''}`}>
-      {!hasImage && <h1 className="oc-monitor__title">Only Connect</h1>}
+      {!hasImage && <h1 className="oc-monitor__title">Online Connect</h1>}
       {children}
     </div>
   );

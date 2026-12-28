@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_TEAM_NAMES, GameError, TEAM_IDS, type GameState, type PublicGameState, type Team, type TeamId } from '@only-connect/shared';
+import { DEFAULT_TEAM_NAMES, GameError, TEAM_IDS, type GameState, type PublicGameState, type Team, type TeamId } from '@online-connect/shared';
 import { GameStore, incompatibleStateReason, isUndoableAdminAction } from '../store.js';
 import { InMemoryGamePersistence, InMemoryPackRepository, demoPack } from '../../__tests__/stubs.js';
 

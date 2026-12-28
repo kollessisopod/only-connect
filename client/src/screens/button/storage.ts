@@ -1,4 +1,5 @@
-import { TEAM_IDS, type TeamId } from '@only-connect/shared';
+import { sessionKey } from '../../lib/session';
+import { TEAM_IDS, type TeamId } from '@online-connect/shared';
 
 export const PLAYER_STORAGE_KEY = 'oc.player';
 
@@ -17,7 +18,7 @@ function isTeam(value: unknown): value is TeamId {
 
 export function loadPlayer(): StoredPlayer | null {
   try {
-    const raw = window.localStorage.getItem(PLAYER_STORAGE_KEY);
+    const raw = window.localStorage.getItem(sessionKey(PLAYER_STORAGE_KEY));
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return null;
@@ -34,7 +35,7 @@ export function loadPlayer(): StoredPlayer | null {
 
 export function savePlayer(player: StoredPlayer): void {
   try {
-    window.localStorage.setItem(PLAYER_STORAGE_KEY, JSON.stringify(player));
+    window.localStorage.setItem(sessionKey(PLAYER_STORAGE_KEY), JSON.stringify(player));
   } catch {
     /* storage unavailable (private mode): the session simply will not survive a reload */
   }
@@ -42,7 +43,7 @@ export function savePlayer(player: StoredPlayer): void {
 
 export function clearPlayer(): void {
   try {
-    window.localStorage.removeItem(PLAYER_STORAGE_KEY);
+    window.localStorage.removeItem(sessionKey(PLAYER_STORAGE_KEY));
   } catch {
     /* ignore */
   }

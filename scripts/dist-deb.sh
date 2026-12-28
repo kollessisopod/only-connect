@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # Build the x64 Debian package using the same Docker toolchain as dist-win.sh.
 # No Node installation is needed on the host.
-# Usage: scripts/dist-deb.sh -> desktop/release/OnlyConnect-<version>-amd64.deb
+# Usage: scripts/dist-deb.sh -> desktop/release/OnlineConnect-<version>-amd64.deb
 set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 IMAGE="${IMAGE:-electronuserland/builder:22-wine}"
@@ -34,9 +34,9 @@ docker run --rm \
     npm run dist:deb -w desktop
   '
 
-DEB="$(ls -t "$ROOT"/desktop/release/OnlyConnect-*.deb 2>/dev/null | head -n 1 || true)"
+DEB="$(ls -t "$ROOT"/desktop/release/OnlineConnect-*.deb 2>/dev/null | head -n 1 || true)"
 if [ -z "$DEB" ]; then
-  echo "no OnlyConnect-*.deb found under desktop/release" >&2
+  echo "no OnlineConnect-*.deb found under desktop/release" >&2
   exit 1
 fi
 SIZE="$(du -h "$DEB" | cut -f1)"

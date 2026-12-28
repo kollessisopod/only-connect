@@ -34,14 +34,14 @@ import {
   type GameState,
   type ServerToClientEvents,
   type TeamId,
-} from '@only-connect/shared';
+} from '@online-connect/shared';
 import { verifySocketAuth } from '../auth.js';
 import { joinPayloadSchema, wallSelectPayloadSchema } from '../game/schema.js';
 import type { GameStore, StoreLogger } from '../game/store.js';
 import { socketLimits } from '../ratelimit.js';
 
 /** Which public screen a socket says it is (`handshake.auth.screen`, docs/DESKTOP.md §3.4). */
-export type ScreenRole = 'monitor' | 'wall' | 'button';
+export type ScreenRole = 'monitor' | 'wall' | 'button' | 'player';
 
 export interface SocketData {
   playerId: string | null;
@@ -53,7 +53,7 @@ export interface SocketData {
 }
 
 export function screenRole(value: unknown): ScreenRole | null {
-  return value === 'monitor' || value === 'wall' || value === 'button' ? value : null;
+  return value === 'monitor' || value === 'wall' || value === 'button' || value === 'player' ? value : null;
 }
 
 export type PublicServer = Server<ClientToServerEvents, ServerToClientEvents, DefaultEventsMap, SocketData>;
@@ -147,11 +147,17 @@ export async function handleBuzz(store: GameStore, playerId: string | null, who:
   }
 }
 
-export async function handleSelect(store: GameStore, payload: unknown, who: string, log: StoreLogger = silent): Promise<Ack> {
+export async function handleSelect(store: GameStore, payload: unknown, who: string, log: StoreLogger = silent, playerId?: string | null): Promise<Ack> {
   const parsed = wallSelectPayloadSchema.safeParse(payload);
   if (!parsed.success) return { ok: false, error: 'tileId (0..15) is required' };
   try {
-    await store.dispatch({ type: 'wall:select', tileId: parsed.data.tileId }, { who });
+    await store.dispatchIf({ type: 'wall:select', tileId: parsed.data.tileId }, playerId === undefined ? null : (state) => {
+      const player = state.players.find((p) => p.id === playerId && p.connected);
+      if (!player || state.wallPlayerId !== playerId || state.phase !== 'wall' || state.wall?.current?.team !== player.team) {
+        throw new GameError('Only the assigned player can operate this wall', 'wall_not_assigned');
+      }
+      return true;
+    }, { who });
     return { ok: true };
   } catch (err) {
     return failAck(err, log);
@@ -187,9 +193,16 @@ export interface AttachedSockets {
   detach(): void;
 }
 
-export function attachSockets(rawIo: Server, store: GameStore, log: StoreLogger = silent): AttachedSockets {
+export function attachSockets(rawIo: Server, store: GameStore, log: StoreLogger = silent, options?: {
+  namespace: string; sessionId: string; authorize: (token: string | undefined) => boolean;
+}): AttachedSockets {
   const io = rawIo as unknown as PublicServer;
-  const adminNs = io.of('/admin') as unknown as AdminNamespace;
+  const publicNs = io.of(options?.namespace ?? '/');
+  const adminNs = io.of(options ? `${options.namespace}/admin` : '/admin') as unknown as AdminNamespace;
+  if (options) publicNs.use((socket, next) => {
+    if (!options.authorize(socket.handshake.auth?.token)) return next(new Error('unauthorized'));
+    next();
+  });
 
   /** playerId -> live socket ids, so a player with two tabs is only "disconnected" when the last one goes. */
   const socketsByPlayer = new Map<string, Set<string>>();
@@ -214,7 +227,7 @@ export function attachSockets(rawIo: Server, store: GameStore, log: StoreLogger 
   };
 
   const broadcast = (state: GameState) => {
-    io.emit('state', projectPublic(state, Date.now()));
+    publicNs.emit('state', projectPublic(state, Date.now()));
     adminNs.emit('state', state);
   };
 
@@ -254,7 +267,7 @@ export function attachSockets(rawIo: Server, store: GameStore, log: StoreLogger 
   // the new game does not play is left out (the engine would refuse it with `team_inactive`): it sees itself
   // missing from the players and offers the join form with the new teams.
   const rejoinAll = (state: GameState) => {
-    for (const socket of io.sockets.sockets.values()) {
+    for (const socket of publicNs.sockets.values()) {
       const d = socket.data;
       if (!d.playerId || !d.name || !d.team || !d.secret) continue;
       if (state.players.some((p) => p.id === d.playerId)) continue;
@@ -273,7 +286,7 @@ export function attachSockets(rawIo: Server, store: GameStore, log: StoreLogger 
     if (!previous || previous.id !== state.id) rejoinAll(state);
   });
 
-  io.on('connection', (socket: PublicSocket) => {
+  publicNs.on('connection', (socket: PublicSocket) => {
     socket.data.playerId = socket.data.playerId ?? null;
     socket.data.secret = socket.data.secret ?? null;
     socket.data.name = socket.data.name ?? null;
@@ -339,7 +352,7 @@ export function attachSockets(rawIo: Server, store: GameStore, log: StoreLogger 
         if (typeof ack === 'function') ack(tooMany());
         return;
       }
-      void handleSelect(store, payload, who, log).then((res) => {
+      void handleSelect(store, payload, who, log, options ? socket.data.playerId : undefined).then((res) => {
         if (typeof ack === 'function') ack(res);
       });
     });
@@ -355,7 +368,7 @@ export function attachSockets(rawIo: Server, store: GameStore, log: StoreLogger 
 
   adminNs.use((socket, next) => {
     const claims = verifySocketAuth(socket.handshake.auth);
-    if (!claims) {
+    if (!claims || claims.sessionId !== options?.sessionId || (options && !options.authorize(socket.handshake.auth?.token))) {
       log.warn(`[socket] admin handshake rejected (${socket.id})`);
       next(new Error('unauthorized'));
       return;

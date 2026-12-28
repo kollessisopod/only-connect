@@ -19,7 +19,7 @@ import {
   type TeamId,
   type WallGroupState,
   type WallPlay,
-} from '@only-connect/shared';
+} from '@online-connect/shared';
 import { useServerNow } from '../../lib/useServerNow';
 import { Chip, Panel } from './ui';
 
@@ -37,7 +37,7 @@ export function monitorSummary(pub: PublicGameState, now = Date.now()): string[]
   const scores = active.map((t) => `${name(t)} ${pub.teams[t].score}`).join(' · ');
   switch (pub.phase) {
     case 'lobby':
-      return ['ONLY CONNECT title', active.map(name).join(' vs '), `${pub.players.filter((p) => p.connected).length} players connected`];
+      return ['ONLINE CONNECT title', active.map(name).join(' vs '), `${pub.players.filter((p) => p.connected).length} players connected`];
     case 'connections':
     case 'sequences': {
       const q = pub.question;

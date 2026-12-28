@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# Only Connect API. Build context is the repository root (see docker-compose.yml).
+# Online Connect API. Build context is the repository root (see docker-compose.yml).
 
 # ---------- build: install all deps, compile shared + api ----------
 FROM node:22-alpine AS build

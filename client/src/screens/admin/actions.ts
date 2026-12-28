@@ -1,9 +1,12 @@
 /**
  * Human labels for admin actions (buttons, action log) and the keyboard-shortcut map.
  */
-import { CUE_LABELS, DEFAULT_TEAM_NAMES, HIEROGLYPH_LABELS, TEAM_COLOUR_LABELS, type AdminAction, type GameState, type TeamId } from '@only-connect/shared';
+import { CUE_LABELS, DEFAULT_TEAM_NAMES, HIEROGLYPH_LABELS, TEAM_COLOUR_LABELS, type AdminAction, type GameState, type TeamId } from '@online-connect/shared';
 
 export const ACTION_LABELS: Record<AdminAction['type'], string> = {
+  'wall:assignPlayer': 'Assign wall player',
+  'buzzer:check': 'Check buzzers',
+  'buzzer:skip': 'Finish / skip buzzer check',
   'game:new': 'New game',
   'game:setTeamName': 'Rename team',
   'game:adjustScore': 'Adjust score',

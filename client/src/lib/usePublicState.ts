@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { PublicStateMessage } from '@only-connect/shared';
+import type { PublicStateMessage } from '@online-connect/shared';
 import { getPublicState } from './api';
 import { getClockOffset, recordServerNow, subscribeClockOffset } from './clock';
 import { getSocket } from './socket';

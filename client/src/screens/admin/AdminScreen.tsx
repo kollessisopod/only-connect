@@ -1,3 +1,4 @@
+import { sessionId, sessionPath } from '../../lib/session';
 /**
  * /admin — game master console (SPEC §8). Login gate, top nav, then nested routes:
  *   /admin            game control
@@ -74,16 +75,18 @@ function AdminShell({ token, onLogout }: { token: string; onLogout: () => void }
       <div className="adm">
         <nav className="adm-nav" aria-label="admin">
           <div className="adm-nav__brand">
-            Only Connect <small>admin</small>
+            Online Connect <small>admin</small>
           </div>
           <div className="adm-nav__links">
-            <NavLink to="/admin" end className={({ isActive }) => `adm-nav__link${isActive ? ' is-active' : ''}`} onClick={guardedClick('/admin')}>
+            <a className="adm-nav__link" href="/">Sessions</a>
+            <a className="adm-nav__link" href={sessionPath("/player")} target="_blank" rel="noopener noreferrer">Player link ↗</a>
+            <NavLink to={sessionPath("/admin")} end className={({ isActive }) => `adm-nav__link${isActive ? ' is-active' : ''}`} onClick={guardedClick(sessionPath('/admin'))}>
               Game
             </NavLink>
-            <NavLink to="/admin/packs" className={({ isActive }) => `adm-nav__link${isActive ? ' is-active' : ''}`} onClick={guardedClick('/admin/packs')}>
+            <NavLink to={sessionPath("/admin/packs")} className={({ isActive }) => `adm-nav__link${isActive ? ' is-active' : ''}`} onClick={guardedClick(sessionPath('/admin/packs'))}>
               Packs {dirty && <span className="adm-nav__dirty" title="unsaved changes" />}
             </NavLink>
-            <a className="adm-nav__link" href="/monitor" target="_blank" rel="noopener noreferrer">
+            <a className="adm-nav__link" href={sessionPath("/monitor")} target="_blank" rel="noopener noreferrer">
               Monitor ↗
             </a>
           </div>
@@ -92,6 +95,12 @@ function AdminShell({ token, onLogout }: { token: string; onLogout: () => void }
               <span className="adm-conn__dot" />
               {game.connected ? 'connected' : game.error ? 'disconnected' : 'connecting…'}
             </span>
+            <Button size="sm" tone="ghost" onClick={async () => {
+              if (!sessionId || !window.confirm('End this hosted session and disconnect its players?')) return;
+              const res = await fetch(`/api/sessions/${sessionId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+              if (res.ok) window.location.assign('/');
+              else window.alert('Could not close the session. Please log in and try again.');
+            }}>End session</Button>
             <Button size="sm" tone="ghost" onClick={onLogout}>
               Logout
             </Button>
@@ -118,7 +127,7 @@ function AdminShell({ token, onLogout }: { token: string; onLogout: () => void }
           <Route index element={<GameControl game={game} packs={livePacksApi} />} />
           <Route path="packs" element={<PacksList packs={livePacksApi} />} />
           <Route path="packs/:id" element={<PackEditorRoute />} />
-          <Route path="*" element={<Navigate to="/admin" replace />} />
+          <Route path="*" element={<Navigate to={sessionPath("/admin")} replace />} />
         </Routes>
       </div>
     </DirtyContext.Provider>
@@ -127,7 +136,7 @@ function AdminShell({ token, onLogout }: { token: string; onLogout: () => void }
 
 function PackEditorRoute() {
   const { id } = useParams<{ id: string }>();
-  if (!id) return <Navigate to="/admin/packs" replace />;
+  if (!id) return <Navigate to={sessionPath("/admin/packs")} replace />;
   return <PackEditor key={id} packs={livePacksApi} packId={id} />;
 }
 

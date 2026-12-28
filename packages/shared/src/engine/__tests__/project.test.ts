@@ -33,7 +33,7 @@ describe('projectPublic', () => {
   it('exposes only the public shape in the lobby and no pack secrets at all', () => {
     const s = withPlayers(newGame());
     const p = pub(s);
-    expect(Object.keys(p).sort()).toEqual(['activeTeams', 'cue', 'id', 'packName', 'phase', 'playMedia', 'players', 'question', 'serverNow', 'teams', 'version', 'vowels', 'wall'].sort());
+    expect(Object.keys(p).sort()).toEqual(['wallPlayerId', 'buzzerCheck', 'activeTeams', 'cue', 'id', 'packName', 'phase', 'playMedia', 'players', 'question', 'serverNow', 'teams', 'version', 'vowels', 'wall'].sort());
     expect(p).toMatchObject({ id: s.id, phase: 'lobby', packName: 'Demo pack', serverNow: NOW + 5, version: s.version, question: null, wall: null, vowels: null, cue: null, activeTeams: ['pink', 'blue'] });
     expect(Object.keys(p.teams).sort()).toEqual(['blue', 'green', 'orange', 'pink']);
     expect(p.players.map((x) => x.name)).toEqual(['Ann', 'Bob', 'Cat']);

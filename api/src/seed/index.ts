@@ -5,7 +5,7 @@
  * logged and never stop the boot.
  */
 import { randomUUID } from 'node:crypto';
-import { DEMO_MEDIA_PREFIX, buildDemoPack, type MediaRef, type Pack } from '@only-connect/shared';
+import { DEMO_MEDIA_PREFIX, buildDemoPack, type MediaRef, type Pack } from '@online-connect/shared';
 import type { AppDeps } from '../deps.js';
 import type { StoreLogger } from '../game/store.js';
 import { DEMO_MELODIES } from './melodies.js';

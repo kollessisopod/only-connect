@@ -14,7 +14,7 @@ import {
   type PublicStateMessage,
   type TeamId,
   type Wall,
-} from '@only-connect/shared';
+} from '@online-connect/shared';
 import type { BuzzFeedback, ButtonPlayer } from './ButtonView';
 
 export interface ButtonFixture {

@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import type { TeamId } from '@only-connect/shared';
+import type { TeamId } from '@online-connect/shared';
 import { teamToneStyle } from './teamColours';
 import './BuzzBanner.css';
 

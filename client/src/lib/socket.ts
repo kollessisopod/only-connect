@@ -1,16 +1,17 @@
+import { sessionId, entryToken, ENTRY_UNAUTHORIZED } from './session';
 import { io, type Socket } from 'socket.io-client';
-import type { Ack, ClientToServerEvents, ServerToClientEvents, TeamId } from '@only-connect/shared';
+import type { Ack, ClientToServerEvents, ServerToClientEvents, TeamId } from '@online-connect/shared';
 
 export type PublicSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
 let socket: PublicSocket | null = null;
 
-export type ScreenRole = 'monitor' | 'wall' | 'button';
+export type ScreenRole = 'monitor' | 'wall' | 'button' | 'player';
 
 /** The public screen a path belongs to (`/monitor`, `/wall`, `/button`); null for the admin and anything else. */
 export function screenFromPath(pathname: string): ScreenRole | null {
   const first = pathname.split('/').filter(Boolean)[0];
-  return first === 'monitor' || first === 'wall' || first === 'button' ? first : null;
+  return first === 'monitor' || first === 'wall' || first === 'button' || first === 'player' ? first : null;
 }
 
 /**
@@ -21,7 +22,7 @@ export function screenFromPath(pathname: string): ScreenRole | null {
  */
 export function getSocket(): PublicSocket {
   if (!socket) {
-    socket = io('/', {
+    socket = io(sessionId ? `/sessions/${sessionId}` : '/', {
       path: '/socket.io',
       transports: ['websocket', 'polling'],
       reconnection: true,
@@ -30,8 +31,10 @@ export function getSocket(): PublicSocket {
       randomizationFactor: 0.3,
       timeout: 10_000,
       autoConnect: true,
-      auth: { screen: screenFromPath(window.location.pathname) },
+      auth: (callback) => callback({ screen: screenFromPath(window.location.pathname), token: entryToken() }),
     });
+    socket.on('disconnect', (reason) => { if (reason === 'io server disconnect' && sessionId) window.dispatchEvent(new Event(ENTRY_UNAUTHORIZED)); });
+    socket.on('connect_error', (err) => { if (err.message === 'unauthorized') window.dispatchEvent(new Event(ENTRY_UNAUTHORIZED)); });
   }
   return socket;
 }

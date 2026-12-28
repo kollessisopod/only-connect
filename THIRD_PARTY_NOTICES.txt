@@ -6,7 +6,7 @@ that the contributors have the right to license.
 Third-party software, fonts, artwork, photographs, audio, video, and other
 materials retain their respective licenses and copyright notices. The
 project's MIT license does not relicense those materials or grant rights
-to the Only Connect television show's name, logos, branding, or media.
+to any third-party television show's name, logos, branding, or media.
 
 This is an independent fan project, not an official BBC product. Inclusion
 of an asset in this repository or a packaged build does not establish

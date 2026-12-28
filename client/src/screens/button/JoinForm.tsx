@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { DEFAULT_TEAM_IDS, DEFAULT_TEAM_NAMES, TEAM_COLOUR_LABELS, type TeamId } from '@only-connect/shared';
+import { DEFAULT_TEAM_IDS, DEFAULT_TEAM_NAMES, TEAM_COLOUR_LABELS, type TeamId } from '@online-connect/shared';
 import { Background, teamToneStyle } from '../../components';
 import './Button.css';
 
@@ -58,9 +58,9 @@ export function JoinForm({
       <Background variant="blue">
         <form className="join" onSubmit={submit} noValidate>
           <div className="join__brand">
-            <span className="join__kicker">Only Connect</span>
-            <h1 className="join__title">Missing Vowels</h1>
-            <p className="join__sub">Enter your name and pick your team to get a buzzer.</p>
+            <span className="join__kicker">Online Connect</span>
+            <h1 className="join__title">Join the game</h1>
+            <p className="join__sub">Enter your name and pick your team. Your screen changes with the game.</p>
           </div>
 
           <label className="join__field">

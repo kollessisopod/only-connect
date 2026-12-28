@@ -1,4 +1,4 @@
--- Only Connect — twelve hieroglyphs and walls chosen by hieroglyph (SPEC §3.1, §3.3, §6).
+-- Online Connect — twelve hieroglyphs and walls chosen by hieroglyph (SPEC §3.1, §3.3, §6).
 --
 -- 1. questions.hieroglyph: the inline CHECK from 001 only allowed the show's six glyphs; rounds may now hold up
 --    to twelve questions, one per glyph. The constraint in 001 was unnamed, so its generated name

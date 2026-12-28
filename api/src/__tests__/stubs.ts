@@ -4,7 +4,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
-import { WALL_HIEROGLYPH_ORDER, buildDemoPack, type GameState, type Hieroglyph, type Pack } from '@only-connect/shared';
+import { WALL_HIEROGLYPH_ORDER, buildDemoPack, type GameState, type Hieroglyph, type Pack } from '@online-connect/shared';
 import type { Config } from '../config.js';
 import type { AppDeps } from '../deps.js';
 import type { GamePersistence } from '../game/persistence.js';

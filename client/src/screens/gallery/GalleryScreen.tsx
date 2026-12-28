@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { PublicClue, PublicWallTile, TeamId } from '@only-connect/shared';
+import type { PublicClue, PublicWallTile, TeamId } from '@online-connect/shared';
 import {
   Background,
   BigPicture,
@@ -110,7 +110,7 @@ export function GalleryScreen() {
   return (
     <div className="screen screen--scroll gallery">
       <header className="gallery__header">
-        <h1>Only Connect — component gallery</h1>
+        <h1>Online Connect — component gallery</h1>
         <p>Each frame is 1920×1080. Compare with the reference frames in screenshots/.</p>
       </header>
 

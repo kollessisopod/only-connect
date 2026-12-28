@@ -5,7 +5,7 @@
  * so the chip must not claim a cue is "playing": it names the last cue fired and when.
  */
 import { useEffect, useRef, useState } from 'react';
-import { CUE_LABELS, CUE_NAMES, type AdminAction, type GameState } from '@only-connect/shared';
+import { CUE_LABELS, CUE_NAMES, type AdminAction, type GameState } from '@online-connect/shared';
 import { Button, Chip, Panel } from './ui';
 
 export interface ShowCuesProps {

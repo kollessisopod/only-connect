@@ -22,7 +22,7 @@ import {
   type Question,
   type TeamId,
   type Wall,
-} from '@only-connect/shared';
+} from '@online-connect/shared';
 import { describeAction } from './actions';
 import { LOG_LIMIT, type ActionLogEntry, type AdminStateHook, type LastError, type PacksApi } from './types';
 
@@ -370,7 +370,7 @@ export function createFixturePacksApi(): PacksApi & { packs: Map<string, Pack> }
       const src = packs.get(id);
       if (!src) return Promise.reject(new Error('pack not found'));
       const blob = new Blob([JSON.stringify(src, null, 2)], { type: 'application/json' });
-      return delay({ blob, filename: `${src.name.replace(/[^\w.-]+/g, '_').slice(0, 60) || 'pack'}.only-connect.json` });
+      return delay({ blob, filename: `${src.name.replace(/[^\w.-]+/g, '_').slice(0, 60) || 'pack'}.online-connect.json` });
     },
     importBundle: async (file) => {
       const text = await file.text();

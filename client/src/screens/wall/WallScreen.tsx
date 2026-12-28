@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Ack } from '@only-connect/shared';
+import type { Ack } from '@online-connect/shared';
 import { getSocket, preloadSfx, usePublicState, useServerNow } from '../../lib';
 import { WallView } from './WallView';
 

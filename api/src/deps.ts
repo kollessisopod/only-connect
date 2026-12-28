@@ -9,6 +9,8 @@ import { PgMediaRepository, PgPackRepository, type MediaRepository, type PackRep
 import { defaultObjectStore, type ObjectStore } from './storage.js';
 
 export interface AppDeps {
+  /** Session libraries can reference shared media; avoid global garbage collection while they exist. */
+  preserveMedia?: boolean;
   store: GameStore;
   packs: PackRepository;
   media: MediaRepository;

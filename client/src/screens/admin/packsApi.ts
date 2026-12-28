@@ -1,5 +1,5 @@
 import { adminGet, adminPost, createPack, deletePack, duplicatePack, exportPackBundle, getPack, importPackFile, listPacks, savePack, uploadMedia } from '../../lib/api';
-import type { Pack } from '@only-connect/shared';
+import type { Pack } from '@online-connect/shared';
 import type { PacksApi } from './types';
 
 /** Pack storage backed by the REST API (Bearer token from localStorage). */

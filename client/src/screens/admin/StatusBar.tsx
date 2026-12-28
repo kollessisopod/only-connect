@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent } from 'react';
-import { activeTeams, describeState, otherAnswerCandidates, questionOrder, stealCandidates, vowelsOrder, wallOrder } from '@only-connect/shared';
-import type { AdminAction, GameState, Player, TeamId } from '@only-connect/shared';
+import { activeTeams, describeState, otherAnswerCandidates, questionOrder, stealCandidates, vowelsOrder, wallOrder } from '@online-connect/shared';
+import type { AdminAction, GameState, Player, TeamId } from '@online-connect/shared';
 import { describeOrder } from './actions';
 import { Button, Chip, Input, Panel } from './ui';
 
@@ -186,7 +186,7 @@ export function StatusBar({ state, dispatch, busy, allowed }: StatusBarProps) {
                 {state.teams[team].name} · {players.length} player{players.length === 1 ? '' : 's'}
               </div>
               <div className="adm-players__list">
-                {players.length === 0 && <span className="adm-small adm-faint">Nobody has joined on /button yet.</span>}
+                {players.length === 0 && <span className="adm-small adm-faint">Nobody has joined on /player yet.</span>}
                 {players.map((p) => (
                   <span key={p.id} className={`adm-player${p.connected ? '' : ' is-offline'}`} title={p.connected ? 'connected' : 'disconnected'}>
                     <span className="adm-player__dot" />

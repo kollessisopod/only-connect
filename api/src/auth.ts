@@ -14,6 +14,7 @@ export const TOKEN_TTL_SECONDS = 12 * 60 * 60;
 export interface AdminClaims {
   sub: string;
   role: 'admin';
+  sessionId?: string;
   iat: number;
   exp: number;
 }
@@ -37,9 +38,9 @@ export function checkCredentials(username: string, password: string): boolean {
 }
 
 /** Issue a 12 h admin token for `username`. */
-export function signToken(username: string): SignedToken {
+export function signToken(username: string, sessionId?: string): SignedToken {
   const now = Math.floor(Date.now() / 1000);
-  const token = jwt.sign({ sub: username, role: 'admin', iat: now }, config().JWT_SECRET, {
+  const token = jwt.sign({ sub: username, role: 'admin', ...(sessionId ? { sessionId } : {}), iat: now }, config().JWT_SECRET, {
     algorithm: 'HS256',
     expiresIn: TOKEN_TTL_SECONDS,
   });
@@ -78,7 +79,8 @@ declare module 'fastify' {
 /** Fastify preHandler: rejects with 401 unless a valid admin bearer token is present. */
 export async function requireAdmin(request: FastifyRequest, reply: FastifyReply): Promise<void> {
   const claims = verifyToken(bearerToken(request.headers.authorization));
-  if (!claims) {
+  const sessionId = request.headers['x-session-id'];
+  if (!claims || (claims.sessionId ?? undefined) !== sessionId) {
     reply.code(401).send({ error: 'Unauthorized', code: 'unauthorized' });
     return reply;
   }
@@ -93,4 +95,17 @@ export function verifySocketAuth(auth: unknown): AdminClaims | null {
   if (!auth || typeof auth !== 'object') return null;
   const token = (auth as { token?: unknown }).token;
   return typeof token === 'string' ? verifyToken(token) : null;
+}
+
+/** Session entry credentials never grant host privileges. */
+export function signEntryToken(sessionId: string): SignedToken {
+  const token = jwt.sign({ sub: sessionId, sessionId, role: 'player' }, config().JWT_SECRET, { algorithm: 'HS256', expiresIn: TOKEN_TTL_SECONDS });
+  return { token, expiresAt: new Date(Date.now() + TOKEN_TTL_SECONDS * 1000).toISOString() };
+}
+export function verifySessionAccess(token: string | undefined | null, sessionId: string): boolean {
+  if (!token) return false;
+  try {
+    const claims = jwt.verify(token, config().JWT_SECRET, { algorithms: ['HS256'] });
+    return typeof claims === 'object' && claims.sessionId === sessionId && (claims.role === 'admin' || claims.role === 'player');
+  } catch { return false; }
 }

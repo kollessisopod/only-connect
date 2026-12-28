@@ -14,7 +14,7 @@ import {
   type PublicGameState,
   type PublicStateMessage,
   type TeamId,
-} from '@only-connect/shared';
+} from '@online-connect/shared';
 
 export interface WallFixture {
   id: string;

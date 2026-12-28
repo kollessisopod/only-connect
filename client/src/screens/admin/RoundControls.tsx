@@ -33,7 +33,7 @@ import {
   type TeamId,
   type VowelsRoundState,
   type WallRoundState,
-} from '@only-connect/shared';
+} from '@online-connect/shared';
 import { HieroglyphGrid } from '../../components/HieroglyphGrid';
 import { useServerNow } from '../../lib/useServerNow';
 import { ACTION_LABELS, HOTKEYS, describeOrder, hotkeyFor } from './actions';

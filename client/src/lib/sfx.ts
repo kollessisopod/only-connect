@@ -1,4 +1,4 @@
-import type { TeamId } from '@only-connect/shared';
+import type { TeamId } from '@online-connect/shared';
 
 /**
  * Show sound effects (V3). The files are static client assets under `/assets/sfx/` (not bucket media), so

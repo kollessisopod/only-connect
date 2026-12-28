@@ -12,7 +12,7 @@ import {
   type GameState,
   type PackSummary,
   type TeamId,
-} from '@only-connect/shared';
+} from '@online-connect/shared';
 import type { PacksApi } from './types';
 import { Button, Field, InlineConfirm, Input, Notice, Panel, Select } from './ui';
 

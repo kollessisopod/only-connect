@@ -1,8 +1,8 @@
 /**
- * Pack bundles (docs/DESKTOP.md §5): a `<name>.only-connect.zip` that moves a pack *and* its media between
+ * Pack bundles (docs/DESKTOP.md §5): a `<name>.online-connect.zip` that moves a pack *and* its media between
  * instances (Docker ↔ Windows app). Layout, all at the zip root:
  *
- *   manifest.json   { format: "only-connect-pack", version: 1, exportedAt, name, warnings: [] }
+ *   manifest.json   { format: "online-connect-pack", version: 1, exportedAt, name, warnings: [] }
  *   pack.json       the Pack exactly as GET /api/admin/packs/:id/export returns it
  *   media.json      [{ key, mime, size, originalName }, …]
  *   media/<key>     one entry per object key the pack's clues reference (uploads/… and seed/… alike)
@@ -14,7 +14,7 @@ import { randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
 import yauzl from 'yauzl';
 import yazl from 'yazl';
-import type { Pack } from '@only-connect/shared';
+import type { Pack } from '@online-connect/shared';
 import { z, type ZodError } from 'zod';
 import { config } from '../config.js';
 import type { AppDeps } from '../deps.js';
@@ -22,7 +22,7 @@ import { StorageNotFoundError, type ObjectStore } from '../storage.js';
 import { mediaKeysOf, normalisePackInput } from './repo.js';
 import { packInputSchema } from './schema.js';
 
-export const BUNDLE_FORMAT = 'only-connect-pack';
+export const BUNDLE_FORMAT = 'online-connect-pack';
 export const BUNDLE_VERSION = 1;
 export const MEDIA_PREFIX = 'media/';
 /** pack.json / manifest.json / media.json are small; anything bigger than this is not a bundle we wrote. */
@@ -77,9 +77,9 @@ export class BundleError extends Error {
   }
 }
 
-/** `<safe pack name>.only-connect.<ext>` — the same rule the JSON export has always used. */
+/** `<safe pack name>.online-connect.<ext>` — the same rule the JSON export has always used. */
 export function bundleFileName(packName: string, ext: 'json' | 'zip'): string {
-  return `${packName.replace(/[^\w.-]+/g, '_').slice(0, 60) || 'pack'}.only-connect.${ext}`;
+  return `${packName.replace(/[^\w.-]+/g, '_').slice(0, 60) || 'pack'}.online-connect.${ext}`;
 }
 
 /** `PK\x03\x04`: a zip's local file header (an empty zip starts with the end-of-central-directory record instead). */
@@ -381,7 +381,7 @@ export async function importBundle(
     }
 
     const manifestEntry = files.get('manifest.json');
-    if (!manifestEntry) throw new BundleError(400, 'manifest.json missing: not an Only Connect pack bundle', 'bad_bundle');
+    if (!manifestEntry) throw new BundleError(400, 'manifest.json missing: not an Online Connect pack bundle', 'bad_bundle');
     const manifest = manifestSchema.safeParse(parseJsonEntry(await readEntryBuffer(zip, manifestEntry, 'manifest.json'), 'manifest.json'));
     if (!manifest.success) {
       throw new BundleError(400, `manifest.json: ${manifest.error.issues.map((i) => i.message).join('; ')}`, 'bad_bundle');

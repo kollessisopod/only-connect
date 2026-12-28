@@ -1,5 +1,5 @@
 {
-  "name": "@only-connect/client",
+  "name": "@online-connect/client",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -11,7 +11,7 @@
     "preview": "vite preview --host 0.0.0.0 --port 4173"
   },
   "dependencies": {
-    "@only-connect/shared": "0.1.0",
+    "@online-connect/shared": "0.1.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "react-router-dom": "6.26.2",

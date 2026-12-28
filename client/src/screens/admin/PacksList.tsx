@@ -1,6 +1,7 @@
+import { sessionPath } from '../../lib/session';
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { PackSummary } from '@only-connect/shared';
+import type { PackSummary } from '@online-connect/shared';
 import type { PacksApi } from './types';
 import { Button, Chip, InlineConfirm, Input, Notice, Panel, Toast } from './ui';
 
@@ -21,7 +22,7 @@ function downloadJson(name: string, json: string): void {
   downloadBlob(name, new Blob([json], { type: 'application/json' }));
 }
 
-/** `.only-connect.zip` bundles go to the multipart import; everything else is read as JSON (as before). */
+/** `.online-connect.zip` bundles go to the multipart import; everything else is read as JSON (as before). */
 export function isZipFile(file: Pick<File, 'name' | 'type'>): boolean {
   return /\.zip$/i.test(file.name) || /\b(x-)?zip(-compressed)?$/i.test(file.type);
 }
@@ -52,7 +53,7 @@ export interface PacksListProps {
   editorPath?: (id: string) => string;
 }
 
-export function PacksList({ packs, editorPath = (id) => `/admin/packs/${encodeURIComponent(id)}` }: PacksListProps) {
+export function PacksList({ packs, editorPath = (id) => sessionPath(`/admin/packs/${encodeURIComponent(id)}`) }: PacksListProps) {
   const navigate = useNavigate();
   const [list, setList] = useState<PackSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -105,7 +106,7 @@ export function PacksList({ packs, editorPath = (id) => `/admin/packs/${encodeUR
   const exportPack = (p: PackSummary) =>
     run(p.id, async () => {
       const json = await packs.exportJson(p.id);
-      downloadJson(`${p.name.replace(/[^\w.-]+/g, '_').slice(0, 60) || 'pack'}.only-connect.json`, json);
+      downloadJson(`${p.name.replace(/[^\w.-]+/g, '_').slice(0, 60) || 'pack'}.online-connect.json`, json);
     });
   const exportBundle = (p: PackSummary) =>
     run(p.id, async () => {
@@ -162,7 +163,7 @@ export function PacksList({ packs, editorPath = (id) => `/admin/packs/${encodeUR
           <Button type="submit" tone="primary" busy={creating} title="Create a pack and open it in the editor (named “New pack” if you leave the name empty)">
             + New pack
           </Button>
-          <Button type="button" tone="ghost" busy={creating} title="Create a pack from an exported .only-connect.json or .only-connect.zip (with media) file" onClick={() => importRef.current?.click()}>
+          <Button type="button" tone="ghost" busy={creating} title="Create a pack from an exported .online-connect.json or .online-connect.zip (with media) file" onClick={() => importRef.current?.click()}>
             Import…
           </Button>
           <input ref={importRef} type="file" accept="application/json,application/zip,.json,.zip" aria-label="import pack file" style={{ display: 'none' }} onChange={onImportFile} tabIndex={-1} />
@@ -249,7 +250,7 @@ export function PacksList({ packs, editorPath = (id) => `/admin/packs/${encodeUR
                           <Button size="sm" tone="ghost" busy={busyId === p.id} title="Download this pack as a JSON file (media stays on this server, referenced by key)" onClick={() => void exportPack(p)}>
                             Export JSON
                           </Button>
-                          <Button size="sm" tone="ghost" busy={busyId === p.id} title="Download this pack with its images and audio as one .only-connect.zip (import it on another server or the Windows app)" onClick={() => void exportBundle(p)}>
+                          <Button size="sm" tone="ghost" busy={busyId === p.id} title="Download this pack with its images and audio as one .online-connect.zip (import it on another server or the Windows app)" onClick={() => void exportBundle(p)}>
                             Export with media (.zip)
                           </Button>
                           <Button size="sm" tone="ghost" disabled={busyId === p.id} onClick={() => setConfirmDelete(p.id)}>

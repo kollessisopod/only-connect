@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEMO_MEDIA_PREFIX, buildDemoPack, validatePack } from '@only-connect/shared';
+import { DEMO_MEDIA_PREFIX, buildDemoPack, validatePack } from '@online-connect/shared';
 import { DEMO_MELODIES } from '../melodies.js';
 import { generateDemoAsset, mediaRefs, seedDemo } from '../index.js';
 import { DEMO_IMAGES, moonPhase } from '../svg.js';

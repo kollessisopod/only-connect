@@ -13,7 +13,7 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react';
-import type { TeamId } from '@only-connect/shared';
+import type { TeamId } from '@online-connect/shared';
 
 export type ButtonTone = 'default' | 'primary' | 'good' | 'bad' | 'warn' | 'ghost';
 export type ButtonSize = 'sm' | 'md' | 'lg';

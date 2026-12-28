@@ -2,8 +2,8 @@
  * Electron main process (docs/DESKTOP.md §6): app lifecycle, the single control window, the embedded API
  * through ServerController, and the `oc:*` IPC handlers of src/shared/ipc.ts.
  *
- * Data directory: $OC_DATA_DIR (tests) > <PORTABLE_EXECUTABLE_DIR>/OnlyConnect-data (portable exe) >
- * <userData>/OnlyConnect-data (dev, Linux smoke test).
+ * Data directory: $OC_DATA_DIR (tests) > <PORTABLE_EXECUTABLE_DIR>/OnlineConnect-data (portable exe) >
+ * <userData>/OnlineConnect-data (dev, Linux smoke test).
  */
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, shell } from 'electron';
 import { mkdirSync } from 'node:fs';
@@ -31,8 +31,8 @@ function resolveDataDir(): string {
   const override = process.env.OC_DATA_DIR;
   if (override && override.trim()) return resolve(override);
   const portable = process.env.PORTABLE_EXECUTABLE_DIR;
-  if (portable && portable.trim()) return join(portable, 'OnlyConnect-data');
-  return join(app.getPath('userData'), 'OnlyConnect-data');
+  if (portable && portable.trim()) return join(portable, 'OnlineConnect-data');
+  return join(app.getPath('userData'), 'OnlineConnect-data');
 }
 
 type SettingsPatch = Partial<Omit<Settings, 'jwtSecret'>>;
@@ -52,7 +52,7 @@ function reportStartupFailure(err: unknown): void {
   console.error(err instanceof Error ? err.stack ?? err.message : err);
   if (!app.isReady()) return;
   try {
-    dialog.showErrorBox('Only Connect cannot start', err instanceof StartupError ? message : `Unexpected error while starting:\n\n${message}`);
+    dialog.showErrorBox('Online Connect cannot start', err instanceof StartupError ? message : `Unexpected error while starting:\n\n${message}`);
   } catch {
     // no display (headless test): the console line above is all there is
   }
@@ -92,7 +92,7 @@ async function main(): Promise<void> {
     app.quit();
     return;
   }
-  app.setAppUserModelId('com.onlyconnect.desktop');
+  app.setAppUserModelId('com.onlineconnect.desktop');
   Menu.setApplicationMenu(null);
 
   await app.whenReady();
@@ -113,7 +113,7 @@ async function main(): Promise<void> {
     throw new StartupError(dataDir, err);
   }
   let settings = loaded.settings;
-  log.note(`Only Connect ${app.getVersion()} — data in ${dataDir}`);
+  log.note(`Online Connect ${app.getVersion()} — data in ${dataDir}`);
   if (loaded.created) log.note('created settings.json with the default settings');
   if (loaded.recoveredFrom) log.note(`settings.json was unreadable; moved to ${loaded.recoveredFrom} and recreated`);
 
@@ -127,7 +127,7 @@ async function main(): Promise<void> {
     height: 680,
     minWidth: 700,
     minHeight: 520,
-    title: 'Only Connect',
+    title: 'Online Connect',
     backgroundColor: '#000044',
     autoHideMenuBar: true,
     show: false,

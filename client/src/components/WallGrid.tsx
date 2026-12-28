@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { WALL_GROUP_COLOURS, type PublicWallTile } from '@only-connect/shared';
+import { WALL_GROUP_COLOURS, type PublicWallTile } from '@online-connect/shared';
 import { Tile } from './Tile';
 import './WallGrid.css';
 

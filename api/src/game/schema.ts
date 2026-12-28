@@ -3,7 +3,7 @@
  * structurally here; whether an action is *allowed right now* is the engine's job (GameError -> 400).
  */
 import { z } from 'zod';
-import { CUE_NAMES, HIEROGLYPHS, MAX_TEAMS, MIN_TEAMS, TEAM_IDS, type AdminAction } from '@only-connect/shared';
+import { CUE_NAMES, HIEROGLYPHS, MAX_TEAMS, MIN_TEAMS, TEAM_IDS, type AdminAction } from '@online-connect/shared';
 
 export const teamIdSchema = z.enum(TEAM_IDS);
 export const hieroglyphSchema = z.enum(HIEROGLYPHS);
@@ -35,6 +35,8 @@ export const roundOrderSchema = z
   .refine((order) => new Set(order).size === order.length, { message: 'a team cannot appear twice in the order' });
 
 const simpleTypes = [
+  'buzzer:check',
+  'buzzer:skip',
   'game:lobby',
   'game:undo',
   'q:reveal',
@@ -67,6 +69,7 @@ const simpleTypes = [
 const simple = simpleTypes.map((t) => z.object({ type: z.literal(t) }).strict());
 
 export const adminActionSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('wall:assignPlayer'), playerId: id.nullable() }).strict(),
   z.object({ type: z.literal('game:new'), packId: id, teams: newGameTeamsSchema }).strict(),
   z.object({ type: z.literal('game:setTeamName'), team: teamIdSchema, name }).strict(),
   z.object({ type: z.literal('game:adjustScore'), team: teamIdSchema, delta: z.number().int().min(-100).max(100) }).strict(),

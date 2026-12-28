@@ -1,5 +1,5 @@
 import { useRef, type CSSProperties } from 'react';
-import { QUESTION_MS } from '@only-connect/shared';
+import { QUESTION_MS } from '@online-connect/shared';
 import './PointsBadge.css';
 
 /**

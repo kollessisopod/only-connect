@@ -11,7 +11,7 @@ import zlib from 'node:zlib';
 import yauzl from 'yauzl';
 import yazl from 'yazl';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { buildDemoPack, type Pack } from '@only-connect/shared';
+import { buildDemoPack, type Pack } from '@online-connect/shared';
 import { setConfigForTests, type Config } from '../config.js';
 import {
   BUNDLE_FORMAT,
@@ -194,7 +194,7 @@ describe('helpers', () => {
     expect(sniffMime(Buffer.from('hello'))).toBeNull();
     expect(isZipBuffer(Buffer.from('504b0304', 'hex'))).toBe(true);
     expect(isZipBuffer(Buffer.from('{"a":1}'))).toBe(false);
-    expect(bundleFileName('Quiz night: série 2', 'zip')).toBe('Quiz_night_s_rie_2.only-connect.zip');
+    expect(bundleFileName('Quiz night: série 2', 'zip')).toBe('Quiz_night_s_rie_2.online-connect.zip');
   });
 });
 
@@ -214,7 +214,7 @@ describe('export → import round trip', () => {
     expect(isZipBuffer(zipBuf)).toBe(true);
     const entries = await readZip(zipBuf);
     const manifest = JSON.parse(entries.get('manifest.json')!.toString()) as BundleManifest;
-    expect(manifest).toEqual({ format: 'only-connect-pack', version: 1, exportedAt: '2026-10-29T10:00:00.000Z', name: 'Round trip', warnings: [] });
+    expect(manifest).toEqual({ format: 'online-connect-pack', version: 1, exportedAt: '2026-10-29T10:00:00.000Z', name: 'Round trip', warnings: [] });
     expect(JSON.parse(entries.get('pack.json')!.toString())).toEqual(stored);
     const media = JSON.parse(entries.get('media.json')!.toString()) as BundleMediaEntry[];
     const referenced = [...mediaKeysOf(stored)].sort();

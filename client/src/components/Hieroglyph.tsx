@@ -1,4 +1,4 @@
-import { HIEROGLYPH_LABELS, type Hieroglyph as HieroglyphId } from '@only-connect/shared';
+import { HIEROGLYPH_LABELS, type Hieroglyph as HieroglyphId } from '@online-connect/shared';
 import { InlineSvg, loadSvg } from './InlineSvg';
 import './Hieroglyph.css';
 

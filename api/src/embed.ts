@@ -12,7 +12,7 @@
  */
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { activeTeams } from '@only-connect/shared';
+import { activeTeams } from '@online-connect/shared';
 import { loadConfig, setConfig } from './config.js';
 import { closeDatabase, setMigrationsDir } from './db.js';
 import { boot, createApp } from './server.js';
@@ -36,6 +36,7 @@ export interface EmbeddedStats {
   startedAt: number; // epoch ms
   connections: { monitor: number; wall: number; button: number; other: number; admin: number };
   players: number; // players currently connected (public namespace sockets with a playerId)
+  sessions?: number;
   game: null | {
     phase: string; // GameState.phase
     pack: string | null; // pack name
@@ -130,7 +131,19 @@ export async function startEmbedded(opts: EmbeddedOptions): Promise<EmbeddedServ
       else connections.other += 1;
       if (socket.data.playerId) players += 1;
     }
-    const state = store.getState();
+    for (const session of app.sessions.active()) {
+      const ns = io.of(`/sessions/${session.record.id}`);
+      connections.admin += io.of(`/sessions/${session.record.id}/admin`).sockets.size;
+      for (const socket of ns.sockets.values()) {
+        const screen = socket.data.screen;
+        if (screen === 'player') connections.button += 1;
+        else if (screen === 'monitor' || screen === 'wall' || screen === 'button') connections[screen] += 1;
+        else connections.other += 1;
+        if (socket.data.playerId) players += 1;
+      }
+    }
+    const active = app.sessions.active();
+    const state = active.length === 1 ? active[0].deps.store.getState() : active.length > 1 ? null : store.getState();
     const game: EmbeddedStats['game'] = state
       ? {
           phase: state.phase,
@@ -138,7 +151,7 @@ export async function startEmbedded(opts: EmbeddedOptions): Promise<EmbeddedServ
           teams: activeTeams(state).map((id) => ({ id, name: state.teams[id]?.name ?? id, score: state.teams[id]?.score ?? 0 })),
         }
       : null;
-    return { startedAt, connections, players, game };
+    return { startedAt, connections, players, game, sessions: app.sessions.list().length };
   };
 
   const listeners = new Set<(s: EmbeddedStats) => void>();
@@ -166,6 +179,7 @@ export async function startEmbedded(opts: EmbeddedOptions): Promise<EmbeddedServ
   io.on('connection', onConnection);
   adminNs.on('connection', onConnection);
   const unsubscribe = store.subscribe(schedule);
+  const unsubscribeSessions = app.sessions.subscribe(schedule);
 
   let closing: Promise<void> | null = null;
   const close = (): Promise<void> => {
@@ -177,6 +191,7 @@ export async function startEmbedded(opts: EmbeddedOptions): Promise<EmbeddedServ
         pending = null;
       }
       unsubscribe();
+      unsubscribeSessions();
       io.off('connection', onConnection);
       adminNs.off('connection', onConnection);
       listeners.clear();

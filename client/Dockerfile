@@ -1,5 +1,5 @@
 # Build context: the repository root (the client depends on packages/shared).
-#   docker build -f client/Dockerfile -t only-connect-client .
+#   docker build -f client/Dockerfile -t online-connect-client .
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json ./

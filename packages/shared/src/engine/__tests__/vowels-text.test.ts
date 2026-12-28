@@ -18,7 +18,7 @@ const PHRASES = [
   'Jurassic Park',
   'Dr No',
   'Ice age',
-  'Only Connect',
+  'Online Connect',
   'Victoria Coren Mitchell',
   'Cat on a hot tin roof',
   'Big Ben',

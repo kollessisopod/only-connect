@@ -16,7 +16,7 @@ import {
   type PublicStateMessage,
   type PublicWallGroup,
   type PublicWallPlay,
-} from '@only-connect/shared';
+} from '@online-connect/shared';
 import { Background, TeamBar, WallGrid, WallLives, WallTimer, wallProgress } from '../../components';
 import { playSfx } from '../../lib/sfx';
 import './WallView.css';
@@ -431,7 +431,7 @@ export function WallView({ state, now, onSelect, selecting, notice = null, conne
   if (!game || !play) {
     body = (
       <Idle
-        kicker="Only Connect"
+        kicker="Online Connect"
         title="Connecting Wall"
         sub={state === null ? 'Connecting to the game…' : 'Waiting for the game master…'}
       />

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { GameError, applyAction, type GameState } from '@only-connect/shared';
+import { GameError, applyAction, type GameState } from '@online-connect/shared';
 import { useServerNow } from '../../lib';
 import { WallView } from './WallView';
 import { WALL_FIXTURE_IDS, buildWallFixtures, makeCtx, projectFixture, type WallFixture } from './fixtures';

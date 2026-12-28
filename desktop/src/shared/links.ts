@@ -5,10 +5,10 @@
 import type { Links } from './ipc';
 
 export const SCREEN_PATHS: Record<keyof Links, string> = {
-  admin: '/admin',
-  monitor: '/monitor',
-  wall: '/wall',
-  button: '/button',
+  admin: '/',
+  monitor: '/',
+  wall: '/player',
+  button: '/',
 };
 
 /** `http://<address>` plus `:<port>` unless the port is 80. */

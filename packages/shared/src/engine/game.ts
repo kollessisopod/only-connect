@@ -239,6 +239,9 @@ function roundsThatCanStart(state: GameState): RoundName[] {
 /** Admin action types that are valid right now (used to enable/disable buttons in /admin). */
 export function allowedActions(state: GameState): AdminAction['type'][] {
   const out: AdminAction['type'][] = ['game:new', 'game:setTeamName', 'game:adjustScore'];
+  if (!isBusy(state)) out.push('buzzer:check');
+  if (state.buzzerCheck?.active) out.push('buzzer:skip');
+  if (state.phase === 'wall' && state.wall?.current && !state.buzzerCheck?.active) out.push('wall:assignPlayer');
   if (state.players.length > 0) out.push('game:removePlayer');
   // Back to the lobby is a between-questions move (SPEC §3.6): never while a question, a wall or a buzz is
   // live — a suspended question would otherwise come back with its 40 s clock already run down (and a live
@@ -254,7 +257,7 @@ export function allowedActions(state: GameState): AdminAction['type'][] {
   // Show cues can be fired in any phase (the host plays the titles before the game starts, SPEC §4).
   out.push('cue:play');
   if ((state.cue ?? null) !== null) out.push('cue:stop');
-  return out;
+  return state.buzzerCheck?.active ? out.filter((type) => type.startsWith('game:') || type.startsWith('cue:') || type.startsWith('buzzer:')) : out;
 }
 
 // ---------------------------------------------------------------------------
@@ -401,6 +404,21 @@ function stopCue(state: GameState): GameState {
 
 function reduce(state: GameState, action: GameAction, ctx: ActionContext): GameState {
   switch (action.type) {
+    case 'wall:assignPlayer': {
+      const wall = state.phase === 'wall' ? state.wall?.current : null;
+      if (!wall) return fail('Choose a wall first');
+      const player = state.players.find((p) => p.id === action.playerId);
+      if (action.playerId !== null && (!wall || !player || !player.connected || player.team !== wall.team)) {
+        return fail('Choose a connected player from the team playing this wall', 'invalid_wall_player');
+      }
+      return { ...state, wallPlayerId: action.playerId };
+    }
+    case 'buzzer:check':
+      if (isBusy(state)) return fail('Finish the live question or wall before checking buzzers');
+      return { ...state, buzzerCheck: { active: true, confirmed: [] } };
+    case 'buzzer:skip':
+      if (!state.buzzerCheck?.active) return fail('No buzzer check is running');
+      return { ...state, buzzerCheck: { active: false, confirmed: state.buzzerCheck?.confirmed ?? [] } };
     case 'game:new':
       return fail('game:new is handled by the host (createGame)');
     case 'game:setTeamName':
@@ -487,6 +505,10 @@ function reduce(state: GameState, action: GameAction, ctx: ActionContext): GameS
     case 'player:connected':
       return setConnected(state, action.playerId, action.connected);
     case 'player:buzz':
+      if (state.buzzerCheck?.active) {
+        if (!state.players.some((p) => p.id === action.playerId && p.connected)) return fail('Join the game first', 'unknown_player');
+        return { ...state, buzzerCheck: { active: true, confirmed: [...new Set([...state.buzzerCheck.confirmed, action.playerId])] } };
+      }
       return buzz(state, action.playerId, ctx);
     default:
       return fail(`unknown action "${String((action as { type?: unknown }).type)}"`);
@@ -501,7 +523,12 @@ export function applyAction(state: GameState, action: GameAction, ctx: ActionCon
   if (!action || typeof action !== 'object' || typeof (action as { type?: unknown }).type !== 'string') {
     fail('malformed action');
   }
-  const next = reduce(state, action, ctx);
+  if (state.buzzerCheck?.active && action.type !== 'buzzer:skip' && action.type !== 'buzzer:check'
+      && !action.type.startsWith('player:') && !action.type.startsWith('game:') && !action.type.startsWith('cue:')) {
+    return fail('Finish or skip the buzzer check before continuing', 'buzzer_check_active');
+  }
+  let next = reduce(state, action, ctx);
+  if (next.wall?.current?.wallId !== state.wall?.current?.wallId || next.phase !== 'wall') next = { ...next, wallPlayerId: null };
   return { ...next, version: state.version + 1, updatedAt: ctx.now };
 }
 

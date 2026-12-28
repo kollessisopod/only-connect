@@ -1,4 +1,4 @@
-import { HIEROGLYPHS, HIEROGLYPH_LABELS, type Hieroglyph as HieroglyphId, type PublicClue } from '@only-connect/shared';
+import { HIEROGLYPHS, HIEROGLYPH_LABELS, type Hieroglyph as HieroglyphId, type PublicClue } from '@online-connect/shared';
 import { useRef, type CSSProperties } from 'react';
 import { ClueTile, type ClueRowClue } from './ClueRow';
 import { Hieroglyph } from './Hieroglyph';

@@ -8,7 +8,7 @@
  * cue is on (MonitorSfx keeps the thinking-music bed silent meanwhile).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CueName, PublicStateMessage } from '@only-connect/shared';
+import type { CueName, PublicStateMessage } from '@online-connect/shared';
 import { INTRO_CLIP_SRC, playSfx } from '../../lib/sfx';
 import './MonitorCue.css';
 

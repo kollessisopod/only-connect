@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import { GameError, type MediaRef, type PackSummary } from '@only-connect/shared';
+import { GameError, type MediaRef, type PackSummary } from '@online-connect/shared';
 import type { ZodError } from 'zod';
 import { checkCredentials, requireAdmin, signToken } from '../auth.js';
 import { config } from '../config.js';
@@ -23,7 +23,7 @@ import { loginLimits } from '../ratelimit.js';
 export const UPLOAD_PREFIX = 'uploads/';
 /** Uploads younger than this are never swept (the editor may not have saved the pack that uses them yet). */
 export const SWEEP_MIN_AGE_MS = 60 * 60 * 1000;
-/** A `.only-connect.json` sent as multipart is read whole; packs are small, so this is generous. */
+/** A `.online-connect.json` sent as multipart is read whole; packs are small, so this is generous. */
 export const MAX_IMPORT_JSON_BYTES = 16 * 1024 * 1024;
 
 function badRequest(reply: FastifyReply, error: ZodError, code = 'validation'): FastifyReply {
@@ -82,6 +82,7 @@ export function isAllowedUploadMime(mime: string): boolean {
  * `uploads/` (seeded demo media is never touched) and to objects older than `minAgeMs`.
  */
 export async function orphanMediaKeys(deps: AppDeps, now: number, minAgeMs = SWEEP_MIN_AGE_MS): Promise<string[]> {
+  if (deps.preserveMedia) return [];
   const referenced = new Set<string>();
   for (const pack of await deps.packs.list()) for (const key of mediaKeysOf(pack)) referenced.add(key);
   const game = deps.store.getState();
@@ -110,7 +111,7 @@ export function mediaUrl(key: string): string {
   return `/api/media/${key.split('/').map(encodeURIComponent).join('/')}`;
 }
 
-export async function registerAdminRoutes(app: FastifyInstance, deps: AppDeps): Promise<void> {
+export async function registerAdminRoutes(app: FastifyInstance, baseDeps: AppDeps): Promise<void> {
   app.post('/api/admin/login', async (request, reply) => {
     const parsed = loginSchema.safeParse(request.body ?? {});
     if (!parsed.success) return badRequest(reply, parsed.error);
@@ -134,13 +135,15 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AppDeps): 
   await app.register(async (admin) => {
     admin.addHook('preHandler', requireAdmin);
 
-    admin.get('/api/admin/state', async (_request, reply) => {
+    admin.get('/api/admin/state', async (request, reply) => {
+      const deps = request.hostedSession?.deps ?? baseDeps;
       reply.header('Cache-Control', 'no-store').type('application/json; charset=utf-8');
       const state = deps.store.getState();
       return state ? JSON.stringify(state) : 'null';
     });
 
     admin.post('/api/admin/actions', async (request, reply) => {
+      const deps = request.hostedSession?.deps ?? baseDeps;
       const parsed = parseAdminAction(request.body);
       if (!parsed.ok) return badRequest(reply, parsed.error, 'invalid_action_payload');
       const action = parsed.action;
@@ -156,12 +159,14 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AppDeps): 
     });
 
     // --- packs ---------------------------------------------------------
-    admin.get('/api/admin/packs', async (): Promise<PackSummary[]> => {
+    admin.get('/api/admin/packs', async (request): Promise<PackSummary[]> => {
+      const deps = request.hostedSession?.deps ?? baseDeps;
       const packs = await deps.packs.list();
       return packs.map(toSummary);
     });
 
     admin.post('/api/admin/packs', async (request, reply) => {
+      const deps = request.hostedSession?.deps ?? baseDeps;
       const parsed = createPackSchema.safeParse(request.body ?? {});
       if (!parsed.success) return badRequest(reply, parsed.error);
       const pack = await deps.packs.insert(emptyPack(parsed.data.name, new Date().toISOString()));
@@ -169,12 +174,14 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AppDeps): 
     });
 
     admin.get<{ Params: { id: string } }>('/api/admin/packs/:id', async (request, reply) => {
+      const deps = request.hostedSession?.deps ?? baseDeps;
       const pack = await deps.packs.get(request.params.id);
       if (!pack) return reply.code(404).send({ error: 'Pack not found', code: 'not_found' });
       return pack;
     });
 
     admin.put<{ Params: { id: string } }>('/api/admin/packs/:id', async (request, reply) => {
+      const deps = request.hostedSession?.deps ?? baseDeps;
       const parsed = packInputSchema.safeParse(request.body ?? {});
       if (!parsed.success) return badRequest(reply, parsed.error);
       const pack = await deps.packs.replace(request.params.id, parsed.data);
@@ -183,6 +190,7 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AppDeps): 
     });
 
     admin.delete<{ Params: { id: string } }>('/api/admin/packs/:id', async (request, reply) => {
+      const deps = request.hostedSession?.deps ?? baseDeps;
       const pack = await deps.packs.get(request.params.id);
       const deleted = pack ? await deps.packs.delete(request.params.id) : false;
       if (!pack || !deleted) return reply.code(404).send({ error: 'Pack not found', code: 'not_found' });
@@ -197,6 +205,7 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AppDeps): 
     });
 
     admin.post<{ Params: { id: string } }>('/api/admin/packs/:id/duplicate', async (request, reply) => {
+      const deps = request.hostedSession?.deps ?? baseDeps;
       const source = await deps.packs.get(request.params.id);
       if (!source) return reply.code(404).send({ error: 'Pack not found', code: 'not_found' });
       const copy = await deps.packs.insert(clonePack(source, new Date().toISOString()));
@@ -205,8 +214,9 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AppDeps): 
 
     // --- export / import (backup, moving packs between instances) ------
     // Two formats: the plain Pack JSON (media stays behind, referenced by key) and the bundle of
-    // docs/DESKTOP.md §5 (`.only-connect.zip`: pack JSON + media.json + the media objects).
+    // docs/DESKTOP.md §5 (`.online-connect.zip`: pack JSON + media.json + the media objects).
     admin.get<{ Params: { id: string } }>('/api/admin/packs/:id/export', async (request, reply) => {
+      const deps = request.hostedSession?.deps ?? baseDeps;
       const pack = await deps.packs.get(request.params.id);
       if (!pack) return reply.code(404).send({ error: 'Pack not found', code: 'not_found' });
       return reply
@@ -216,6 +226,7 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AppDeps): 
     });
 
     admin.get<{ Params: { id: string } }>('/api/admin/packs/:id/export.zip', async (request, reply) => {
+      const deps = request.hostedSession?.deps ?? baseDeps;
       const pack = await deps.packs.get(request.params.id);
       if (!pack) return reply.code(404).send({ error: 'Pack not found', code: 'not_found' });
       return reply
@@ -227,11 +238,12 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AppDeps): 
 
     /**
      * Body: the exported Pack JSON (response: the new Pack), or multipart/form-data with a `file` field holding
-     * a `.only-connect.json` (same response) or a `.only-connect.zip` (response: `{ pack, imported, skipped, warnings }`).
+     * a `.online-connect.json` (same response) or a `.online-connect.zip` (response: `{ pack, imported, skipped, warnings }`).
      * The file is told apart by content, not by name; the multipart cap is MAX_IMPORT_BYTES.
      */
     admin.post('/api/admin/packs/import', async (request, reply) => {
-      if (!request.isMultipart()) return importJson(reply, request.body);
+      const deps = request.hostedSession?.deps ?? baseDeps;
+      if (!request.isMultipart()) return importJson(deps, reply, request.body);
       const maxBytes = config().MAX_IMPORT_BYTES;
       let part;
       try {
@@ -265,7 +277,7 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AppDeps): 
           } catch {
             return reply.code(400).send({ error: 'That file is neither a zip bundle nor valid JSON', code: 'invalid_json' });
           }
-          return importJson(reply, body);
+          return importJson(deps, reply, body);
         }
         try {
           const result = await importBundle(tmp, deps);
@@ -283,7 +295,7 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AppDeps): 
       }
     });
 
-    async function importJson(reply: FastifyReply, body: unknown): Promise<FastifyReply> {
+    async function importJson(deps: AppDeps, reply: FastifyReply, body: unknown): Promise<FastifyReply> {
       const parsed = packInputSchema.safeParse(body ?? {});
       if (!parsed.success) return badRequest(reply, parsed.error);
       const now = new Date().toISOString();
@@ -293,13 +305,15 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AppDeps): 
     }
 
     // --- media housekeeping -----------------------------------------------
-    admin.get('/api/admin/media/orphans', async () => {
+    admin.get('/api/admin/media/orphans', async (request) => {
+      const deps = request.hostedSession?.deps ?? baseDeps;
       const keys = await orphanMediaKeys(deps, Date.now());
       return { keys };
     });
 
     /** Delete uploads that no pack references any more (older than an hour). */
     admin.post('/api/admin/media/sweep', async (request) => {
+      const deps = request.hostedSession?.deps ?? baseDeps;
       const keys = await orphanMediaKeys(deps, Date.now());
       const removed = await deleteMedia(deps, keys);
       request.log.info(`[media] sweep removed ${removed} orphaned object(s)`);
@@ -308,6 +322,7 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AppDeps): 
 
     // --- media upload --------------------------------------------------
     admin.post('/api/admin/media', async (request, reply) => {
+      const deps = request.hostedSession?.deps ?? baseDeps;
       if (!request.isMultipart()) {
         return reply.code(400).send({ error: 'Expected multipart/form-data with a "file" field', code: 'not_multipart' });
       }

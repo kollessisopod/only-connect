@@ -5,7 +5,7 @@
  * judged question or a completed wall never leaves a stale timeout behind; a timeout that fires for a deadline
  * the state no longer has is ignored.
  */
-import { GameError, questionClockRunning, type GameState } from '@only-connect/shared';
+import { GameError, questionClockRunning, type GameState } from '@online-connect/shared';
 import type { GameStore, StoreLogger } from './store.js';
 
 const silent: StoreLogger = { info() {}, warn() {}, error() {}, debug() {} };

@@ -1,3 +1,4 @@
+import { sessionId, sessionKey, sessionHeaders, entryToken, ENTRY_UNAUTHORIZED } from './session';
 import type {
   AdminAction,
   ApiError as ApiErrorBody,
@@ -8,7 +9,7 @@ import type {
   Pack,
   PackSummary,
   PublicStateMessage,
-} from '@only-connect/shared';
+} from '@online-connect/shared';
 
 export const ADMIN_TOKEN_KEY = 'oc.admin.token';
 /** Dispatched on `window` when an admin request is rejected with 401 (token expired / invalid). */
@@ -31,7 +32,7 @@ export class ApiError extends Error {
 
 export function getToken(): string | null {
   try {
-    return window.localStorage.getItem(ADMIN_TOKEN_KEY);
+    return window.localStorage.getItem(sessionKey(ADMIN_TOKEN_KEY));
   } catch {
     return null;
   }
@@ -39,8 +40,8 @@ export function getToken(): string | null {
 
 export function setToken(token: string | null): void {
   try {
-    if (token) window.localStorage.setItem(ADMIN_TOKEN_KEY, token);
-    else window.localStorage.removeItem(ADMIN_TOKEN_KEY);
+    if (token) window.localStorage.setItem(sessionKey(ADMIN_TOKEN_KEY), token);
+    else window.localStorage.removeItem(sessionKey(ADMIN_TOKEN_KEY));
   } catch {
     /* storage unavailable (private mode) — the session simply won't persist */
   }
@@ -71,7 +72,8 @@ async function parseError(res: Response): Promise<ApiError> {
 }
 
 async function request<T>(url: string, init: RequestInit = {}, auth = false): Promise<T> {
-  const headers = new Headers(init.headers ?? {});
+  const headers = new Headers({ ...sessionHeaders(), ...Object.fromEntries(new Headers(init.headers).entries()) });
+  if (!auth && url === '/api/state' && entryToken()) headers.set('Authorization', `Bearer ${entryToken()}`);
   if (!headers.has('Accept')) headers.set('Accept', 'application/json');
   if (auth) {
     const token = getToken();
@@ -88,6 +90,7 @@ async function request<T>(url: string, init: RequestInit = {}, auth = false): Pr
     clearToken();
     window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT));
   }
+  if (res.status === 401 && !auth && url === '/api/state') window.dispatchEvent(new Event(ENTRY_UNAUTHORIZED));
   if (!res.ok) throw await parseError(res);
   if (res.status === 204) return undefined as T;
   const text = await res.text();
@@ -128,7 +131,7 @@ export function getHealth(): Promise<{ ok: boolean }> {
 /** Logs in and stores the token. Throws ApiError(401) on bad credentials. */
 export async function login(username: string, password: string): Promise<LoginResponse> {
   const body: LoginRequest = { username, password };
-  const res = await request<LoginResponse>('/api/admin/login', jsonInit('POST', body));
+  const res = await request<LoginResponse>(sessionId ? `/api/sessions/${sessionId}/host` : '/api/admin/login', jsonInit('POST', body));
   setToken(res.token);
   return res;
 }
@@ -187,7 +190,7 @@ export function duplicatePack(id: string): Promise<Pack> {
 }
 
 // ---------------------------------------------------------------------------
-// Pack bundles (docs/DESKTOP.md §5): pack JSON + media as one .only-connect.zip
+// Pack bundles (docs/DESKTOP.md §5): pack JSON + media as one .online-connect.zip
 // ---------------------------------------------------------------------------
 
 /** Response of a bundle (zip) import. A plain JSON import answers with the bare Pack; `importPackFile` wraps it. */
@@ -229,7 +232,7 @@ export async function adminDownload(path: string, fallbackName: string): Promise
   if (!token) throw new ApiError(401, 'not logged in', 'no_token');
   let res: Response;
   try {
-    res = await fetch(adminPath(path), { headers: { Authorization: `Bearer ${token}` }, credentials: 'same-origin', cache: 'no-store' });
+    res = await fetch(adminPath(path), { headers: { ...sessionHeaders(), Authorization: `Bearer ${token}` }, credentials: 'same-origin', cache: 'no-store' });
   } catch (err) {
     throw new ApiError(0, err instanceof Error ? err.message : 'network error', 'network');
   }
@@ -243,16 +246,16 @@ export async function adminDownload(path: string, fallbackName: string): Promise
 
 /** GET /api/admin/packs/:id/export.zip — the pack with its media. */
 export function exportPackBundle(id: string): Promise<DownloadedFile> {
-  return adminDownload(`packs/${encodeURIComponent(id)}/export.zip`, 'pack.only-connect.zip');
+  return adminDownload(`packs/${encodeURIComponent(id)}/export.zip`, 'pack.online-connect.zip');
 }
 
 /**
- * Multipart POST of a `.only-connect.zip` (or `.only-connect.json`) to /api/admin/packs/import. The server
+ * Multipart POST of a `.online-connect.zip` (or `.online-connect.json`) to /api/admin/packs/import. The server
  * tells the two apart by content; a JSON file answers with the bare Pack, which is wrapped here.
  */
 export async function importPackFile(file: File | Blob, fileName?: string): Promise<PackImportResult> {
   const form = new FormData();
-  const name = fileName ?? (file instanceof File ? file.name : 'pack.only-connect.zip');
+  const name = fileName ?? (file instanceof File ? file.name : 'pack.online-connect.zip');
   form.append('file', file, name);
   const res = await request<PackImportResult | Pack>('/api/admin/packs/import', { method: 'POST', body: form }, true);
   if (res && typeof res === 'object' && 'pack' in res) return res;

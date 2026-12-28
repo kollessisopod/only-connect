@@ -1,5 +1,6 @@
+import { PlayerControls } from './PlayerControls';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { activeTeams, allowedActions, type AdminAction, type GameState } from '@only-connect/shared';
+import { activeTeams, allowedActions, type AdminAction, type GameState } from '@online-connect/shared';
 import { HOTKEYS, TEAM_ACTIONS } from './actions';
 import { ActionLog } from './ActionLog';
 import { HostView } from './HostView';
@@ -32,7 +33,7 @@ export function GameControl({ game, packs }: GameControlProps) {
   const allowed = useMemo<ReadonlySet<AdminAction['type']>>(() => {
     if (!state) return new Set<AdminAction['type']>(['game:new']);
     const set = new Set<AdminAction['type']>(allowedActions(state));
-    if (state.undoable) set.add('game:undo');
+    if (state.undoable && !state.buzzerCheck?.active) set.add('game:undo');
     return set;
   }, [state]);
   const allowedRef = useRef(allowed);
@@ -89,6 +90,7 @@ export function GameControl({ game, packs }: GameControlProps) {
           {loaded && <NewGamePanel state={state} packs={packs} dispatch={send} busy={busy} allowed={allowed} />}
           {loaded && !state && <Notice>No game yet. Pick a pack and start one above; the monitor shows the lobby once it exists.</Notice>}
           {state && <StatusBar state={state} dispatch={send} busy={busy} allowed={allowed} />}
+          {state && <PlayerControls state={state} dispatch={send} busy={busy} />}
           {state && <ShowCues state={state} dispatch={send} busy={busy} allowed={allowed} />}
           {state && <RoundControls state={state} dispatch={send} busy={busy} allowed={allowed} />}
         </div>

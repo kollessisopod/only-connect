@@ -38,9 +38,9 @@ function notFound(reply: FastifyReply, key: string): FastifyReply {
 }
 
 export async function registerPublicRoutes(app: FastifyInstance, deps: AppDeps): Promise<void> {
-  app.get('/api/state', async (_request, reply) => {
+  app.get('/api/state', async (request, reply) => {
     reply.header('Cache-Control', 'no-store');
-    return deps.store.getPublic();
+    return (request.hostedSession?.deps ?? deps).store.getPublic();
   });
 
   const resolveKey = (request: FastifyRequest, reply: FastifyReply): string | null => {

@@ -4,7 +4,7 @@
  */
 import { spawn } from 'node:child_process';
 
-export const FIREWALL_RULE_NAME = 'Only Connect';
+export const FIREWALL_RULE_NAME = 'Online Connect';
 
 /** The netsh arguments (no user input besides the validated port). */
 export function netshArguments(port: number): string {

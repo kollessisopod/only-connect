@@ -184,7 +184,7 @@ describe('applyAction', () => {
 describe('allowedActions', () => {
   it('lobby: only setup, scores and round:start', () => {
     const allowed = allowedActions(newGame());
-    expect(allowed.sort()).toEqual(['game:new', 'game:setTeamName', 'game:adjustScore', 'round:start', 'cue:play'].sort());
+    expect(allowed.sort()).toEqual(['game:new', 'game:setTeamName', 'game:adjustScore', 'round:start', 'cue:play', 'buzzer:check'].sort());
     expect(allowedActions(withPlayers(newGame()))).toContain('game:removePlayer');
   });
 

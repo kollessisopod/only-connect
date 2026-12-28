@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { GameState, Pack } from '@only-connect/shared';
+import type { GameState, Pack } from '@online-connect/shared';
 import { loadConfig, setConfigForTests } from '../config.js';
 import { closeDatabase, migrate, migrationsDir, query } from '../db.js';
 import { startEmbedded, type EmbeddedServer, type EmbeddedStats } from '../embed.js';
@@ -20,7 +20,7 @@ import type { PackInput } from '../packs/schema.js';
 import { CLIENT_CSP, boot, createApp } from '../server.js';
 import { resetStorage } from '../storage.js';
 
-const INDEX_HTML = '<!doctype html><html><head><meta charset="utf-8"><title>Only Connect</title></head><body><div id="root"></div></body></html>';
+const INDEX_HTML = '<!doctype html><html><head><meta charset="utf-8"><title>Online Connect</title></head><body><div id="root"></div></body></html>';
 
 async function writeClient(dir: string): Promise<void> {
   await mkdir(path.join(dir, 'assets'), { recursive: true });
@@ -32,7 +32,7 @@ async function writeClient(dir: string): Promise<void> {
 }
 
 function multipart(fieldName: string, filename: string, mime: string, data: Buffer): { body: Buffer; type: string } {
-  const boundary = '----only-connect-test-boundary';
+  const boundary = '----online-connect-test-boundary';
   const head = `--${boundary}\r\nContent-Disposition: form-data; name="${fieldName}"; filename="${filename}"\r\nContent-Type: ${mime}\r\n\r\n`;
   return {
     body: Buffer.concat([Buffer.from(head), data, Buffer.from(`\r\n--${boundary}--\r\n`)]),
@@ -92,12 +92,12 @@ afterAll(async () => {
 });
 
 describe('PGlite database', () => {
-  it('applied both migrations once and skips them on the next run', async () => {
+  it('applied all migrations once and skips them on the next run', async () => {
     const rows = await query<{ name: string }>('SELECT name FROM schema_migrations ORDER BY name');
-    expect(rows.rows.map((r) => r.name)).toEqual(['001_init.sql', '002_hieroglyphs.sql']);
-    expect(rows.rowCount).toBe(2);
+    expect(rows.rows.map((r) => r.name)).toEqual(['001_init.sql', '002_hieroglyphs.sql', '003_hosted_sessions.sql']);
+    expect(rows.rowCount).toBe(3);
     const again = await migrate(() => undefined);
-    expect(again).toEqual({ applied: [], skipped: ['001_init.sql', '002_hieroglyphs.sql'] });
+    expect(again).toEqual({ applied: [], skipped: ['001_init.sql', '002_hieroglyphs.sql', '003_hosted_sessions.sql'] });
   });
 
   it('has the 002 constraints and the walls.hieroglyph column', async () => {
@@ -287,7 +287,7 @@ describe('pack bundle round trip on pglite + fs', () => {
   let source: Pack;
   let zip: Buffer;
 
-  it('exports a pack with its uploaded and seed media as .only-connect.zip', async () => {
+  it('exports a pack with its uploaded and seed media as .online-connect.zip', async () => {
     const up = multipart('file', 'tile.png', 'image/png', png);
     const uploaded = await app.inject({ method: 'POST', url: '/api/admin/media', headers: { ...auth(), 'content-type': up.type }, payload: up.body });
     expect(uploaded.statusCode, uploaded.body).toBe(201);
@@ -303,7 +303,7 @@ describe('pack bundle round trip on pglite + fs', () => {
     const exp = await app.inject({ method: 'GET', url: `/api/admin/packs/${source.id}/export.zip`, headers: auth() });
     expect(exp.statusCode).toBe(200);
     expect(exp.headers['content-type']).toBe('application/zip');
-    expect(exp.headers['content-disposition']).toBe('attachment; filename="Bundle_me.only-connect.zip"');
+    expect(exp.headers['content-disposition']).toBe('attachment; filename="Bundle_me.online-connect.zip"');
     zip = exp.rawPayload;
     expect(zip.subarray(0, 4)).toEqual(Buffer.from('504b0304', 'hex'));
     expect(zip.includes(Buffer.from('manifest.json'))).toBe(true);
@@ -317,7 +317,7 @@ describe('pack bundle round trip on pglite + fs', () => {
   });
 
   it('imports it on the same instance: new id, same clues, every object already present', async () => {
-    const form = multipart('file', 'Bundle_me.only-connect.zip', 'application/zip', zip);
+    const form = multipart('file', 'Bundle_me.online-connect.zip', 'application/zip', zip);
     const res = await app.inject({ method: 'POST', url: '/api/admin/packs/import', headers: { ...auth(), 'content-type': form.type }, payload: form.body });
     expect(res.statusCode, res.body).toBe(201);
     const body = res.json() as { pack: Pack; imported: number; skipped: number; warnings: string[] };

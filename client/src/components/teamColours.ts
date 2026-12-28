@@ -9,7 +9,7 @@
  * can never disagree.
  */
 import type { CSSProperties } from 'react';
-import { TEAM_COLOUR_LABELS, TEAM_IDS, type TeamId } from '@only-connect/shared';
+import { TEAM_COLOUR_LABELS, TEAM_IDS, type TeamId } from '@online-connect/shared';
 
 /** The monitor backdrop drawn when a team is in control (`Background` variant). Pink is purple, as in the show. */
 export type TeamBackground = 'purple' | 'blue' | 'green' | 'orange';

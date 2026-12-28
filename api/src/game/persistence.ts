@@ -2,7 +2,7 @@
  * Game persistence: the `games` table (one JSONB row per game, upserted on every mutation) plus pack loading
  * for `game:new`. The store only sees the `GamePersistence` interface so tests can inject an in-memory stub.
  */
-import type { GameState, Pack } from '@only-connect/shared';
+import type { GameState, Pack } from '@online-connect/shared';
 import { query } from '../db.js';
 import type { PackRepository } from '../packs/repo.js';
 

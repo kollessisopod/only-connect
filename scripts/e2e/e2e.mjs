@@ -1,5 +1,5 @@
 /**
- * End-to-end run of a complete Only Connect game in real browsers.
+ * End-to-end run of a complete Online Connect game in real browsers.
  *
  * Opens the monitor (1920x1080), the wall panel (1024x768), one phone per team (390x844) and the admin
  * console (1440x900) against a running stack, drives every round through the real /admin UI, taps the wall

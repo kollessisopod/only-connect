@@ -20,6 +20,7 @@ export interface EmbeddedStats {
   startedAt: number;                 // epoch ms
   connections: { monitor: number; wall: number; button: number; other: number; admin: number };
   players: number;                   // players currently connected (public namespace sockets with a playerId)
+  sessions?: number;
   game: null | {
     phase: string;                   // GameState.phase
     pack: string | null;             // pack name

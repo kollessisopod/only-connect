@@ -44,7 +44,7 @@ const base = z.object({
 
   /** Max upload size for /api/admin/media (bytes). */
   MAX_UPLOAD_BYTES: z.coerce.number().int().positive().default(25 * 1024 * 1024),
-  /** Max size of a pack bundle (.only-connect.zip) upload (bytes). */
+  /** Max size of a pack bundle (.online-connect.zip) upload (bytes). */
   MAX_IMPORT_BYTES: z.coerce.number().int().positive().default(512 * 1024 * 1024),
 
   /**

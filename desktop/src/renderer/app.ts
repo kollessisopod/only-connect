@@ -226,16 +226,8 @@ function renderLinks(s: Status): void {
     return;
   }
   const rows: Array<{ key: keyof Links; name: string; extra?: string }> = [
-    {
-      key: 'admin',
-      name: 'Admin',
-      extra: `<span class="login">login <b>${esc(s.settings.adminUsername)}</b> / <b data-testid="admin-password">${
-        ui.revealPassword ? esc(s.settings.adminPassword) : '••••••••'
-      }</b> <button type="button" class="link-btn" data-action="reveal">${ui.revealPassword ? 'Hide' : 'Show'}</button></span>`,
-    },
-    { key: 'monitor', name: 'Monitor' },
-    { key: 'wall', name: 'Wall' },
-    { key: 'button', name: 'Buzzer' },
+    { key: 'admin', name: 'Start or manage a session', extra: '<span class="hint">Choose a host password when creating your session.</span>' },
+    { key: 'button', name: 'Join a session' },
   ];
   $('links').innerHTML =
     rows
@@ -252,7 +244,7 @@ function renderLinks(s: Status): void {
       )
       .join('') +
     `<div class="invite">
-      ${copyButton('invite', invitation(links.button), 'Copy buzzer link with invitation')}
+      ${copyButton('invite', invitation(links.button), 'Copy session invitation')}
       <span class="hint">“${esc(invitation(links.button))}”</span>
     </div>`;
 }
@@ -280,6 +272,7 @@ function renderStats(s: Status): void {
       <div class="tile"><span class="n">${c.admin}</span><span class="l">Admin</span></div>
     </div>
     <dl class="kv">
+      <dt>Active sessions</dt><dd>${st.sessions ?? 0}</dd>
       <dt>Players joined</dt><dd data-testid="stat-players">${st.players}</dd>
       <dt>Phase</dt><dd data-testid="stat-phase">${game ? esc(phaseLabel(game.phase)) : 'No game'}</dd>
       <dt>Pack</dt><dd data-testid="stat-pack">${game?.pack ? esc(game.pack) : '—'}</dd>

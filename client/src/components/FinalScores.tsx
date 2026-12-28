@@ -1,4 +1,4 @@
-import type { TeamId } from '@only-connect/shared';
+import type { TeamId } from '@online-connect/shared';
 import { Tile } from './Tile';
 import { teamToneStyle } from './teamColours';
 import './FinalScores.css';

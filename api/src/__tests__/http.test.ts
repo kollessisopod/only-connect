@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { DEFAULT_TEAM_NAMES, HIEROGLYPHS, QUESTION_SECONDS, type GameState, type Pack, type PackSummary, type PublicGameState, type Question, type Wall } from '@only-connect/shared';
+import { DEFAULT_TEAM_NAMES, HIEROGLYPHS, QUESTION_SECONDS, type GameState, type Pack, type PackSummary, type PublicGameState, type Question, type Wall } from '@online-connect/shared';
 import { setConfigForTests } from '../config.js';
 import { originAllowed } from '../origin.js';
 import { resetRateLimitsForTests } from '../ratelimit.js';
@@ -233,7 +233,7 @@ describe('packs', () => {
   it('export returns the pack JSON as a download; import creates a new pack from it', async () => {
     const exp = await app.inject({ method: 'GET', url: `/api/admin/packs/${pack.id}/export`, headers: auth() });
     expect(exp.statusCode).toBe(200);
-    expect(exp.headers['content-disposition']).toMatch(/attachment; filename=".*\.only-connect\.json"/);
+    expect(exp.headers['content-disposition']).toMatch(/attachment; filename=".*\.online-connect\.json"/);
     const exported = exp.json() as Pack;
     expect(exported.id).toBe(pack.id);
     expect(exported.questions).toHaveLength(12);
@@ -277,14 +277,14 @@ describe('packs', () => {
     const exp = await app.inject({ method: 'GET', url: `/api/admin/packs/${src.id}/export.zip`, headers: auth() });
     expect(exp.statusCode).toBe(200);
     expect(exp.headers['content-type']).toBe('application/zip');
-    expect(exp.headers['content-disposition']).toBe('attachment; filename="Zip_me.only-connect.zip"');
+    expect(exp.headers['content-disposition']).toBe('attachment; filename="Zip_me.online-connect.zip"');
     const zip = exp.rawPayload;
     expect(zip.subarray(0, 4)).toEqual(Buffer.from('504b0304', 'hex'));
     expect(zip.includes(Buffer.from(`media/${key}`))).toBe(true);
     expect(zip.includes(png)).toBe(true); // stored, not deflated
 
     // Import on the same instance: the pack is new, the object already exists (skipped).
-    const same = await app.inject({ method: 'POST', url: '/api/admin/packs/import', headers: importHeaders(), payload: importForm('Zip_me.only-connect.zip', 'application/zip', zip) });
+    const same = await app.inject({ method: 'POST', url: '/api/admin/packs/import', headers: importHeaders(), payload: importForm('Zip_me.online-connect.zip', 'application/zip', zip) });
     expect(same.statusCode).toBe(201);
     const sameBody = same.json() as { pack: Pack; imported: number; skipped: number; warnings: string[] };
     expect(sameBody).toMatchObject({ imported: 0, skipped: 1, warnings: [] });
@@ -308,7 +308,7 @@ describe('packs', () => {
 
   it('a multipart .json import is sniffed by content and answers with the bare pack; junk is a 400', async () => {
     const json = Buffer.from(JSON.stringify({ ...pack, name: 'From file' }));
-    const res = await app.inject({ method: 'POST', url: '/api/admin/packs/import', headers: importHeaders(), payload: importForm('x.only-connect.json', 'application/json', json) });
+    const res = await app.inject({ method: 'POST', url: '/api/admin/packs/import', headers: importHeaders(), payload: importForm('x.online-connect.json', 'application/json', json) });
     expect(res.statusCode).toBe(201);
     const imported = res.json() as Pack;
     expect(imported.name).toBe('From file');

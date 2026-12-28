@@ -1,4 +1,4 @@
--- Only Connect — initial schema (see docs/SPEC.md §6).
+-- Online Connect — initial schema (see docs/SPEC.md §6).
 -- gen_random_uuid() is built into Postgres 13+.
 
 CREATE TABLE IF NOT EXISTS packs (

@@ -1,5 +1,7 @@
+import { WallScreen } from '../wall/WallScreen';
+import { sessionId } from '../../lib/session';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { DEFAULT_TEAM_IDS, DEFAULT_TEAM_NAMES, TEAM_IDS, type Ack, type TeamId } from '@only-connect/shared';
+import { DEFAULT_TEAM_IDS, DEFAULT_TEAM_NAMES, TEAM_IDS, type Ack, type TeamId } from '@online-connect/shared';
 import { buzz, getSocket, joinPlayer, leavePlayer, usePublicState } from '../../lib';
 import { BUZZER_FILES, preloadSfx, primeBuzzer, type PrimedSfx } from '../../lib/sfx';
 import { ButtonView, type BuzzFeedback } from './ButtonView';
@@ -36,7 +38,7 @@ function buzzFeedback(res: Ack<{ won: boolean }>): BuzzFeedback {
 
 /** /button — the Missing Vowels buzzer phone screen (SPEC §8). */
 export function ButtonScreen() {
-  const { state, connected } = usePublicState();
+  const { state, connected, error: connectionError } = usePublicState();
   const [stored, setStored] = useState<StoredPlayer | null>(() => loadPlayer());
   /** Prefill for the join form after leaving / a failed join. */
   const [draft, setDraft] = useState<StoredPlayer | null>(null);
@@ -213,13 +215,14 @@ export function ButtonScreen() {
     const sound = primeBuzzer(p.team);
     armed.current = sound;
     void buzz(p.playerId).then((res) => {
-      const fb = buzzFeedback(res);
+      const checking = state && state.phase !== 'none' && state.buzzerCheck?.active;
+      const fb = checking && res.ok ? { kind: 'won' as const, text: 'Buzzer confirmed!' } : buzzFeedback(res);
       if (fb.kind === 'won') sound.fire();
       else sound.cancel();
       setFeedback(fb);
       settlePress('ack');
     });
-  }, [settlePress]);
+  }, [settlePress, state]);
 
   const teamNames = useMemo(() => {
     if (!game) return undefined;
@@ -228,6 +231,9 @@ export function ButtonScreen() {
     return names;
   }, [game, activeTeams]);
 
+  if (sessionId && (!state || state.phase === 'none')) {
+    return <main className="home"><section className="home-panel"><a href="/">← All sessions</a><h1>Waiting for your host</h1><p>{connectionError ?? 'Keep this page open. You can choose your team when the host starts a game.'}</p></section></main>;
+  }
   if (!stored || !stored.playerId) {
     // Not joined (or joining for the first time): the form stays up until the server confirms an id.
     return (
@@ -244,6 +250,17 @@ export function ButtonScreen() {
     );
   }
 
+  const member = game?.players.find((p) => p.id === stored.playerId);
+  if (sessionId && game && member && !game.buzzerCheck?.active && game.phase !== 'vowels') {
+    if (game.phase === 'wall' && game.wallPlayerId === member.id && game.wall?.current?.team === member.team) return <WallScreen />;
+    return <main className="home"><section className="home-panel">
+      <a href="/">← All sessions</a><h1>{stored.name}</h1><p>{game.teams[stored.team].name}</p>
+      <h2>{game.phase === 'final' ? 'Thanks for playing!' : game.phase === 'wall' ? 'Waiting for the wall player' : 'You’re in — watch the main screen'}</h2>
+      <p>{game.phase === 'wall' ? 'Your host chooses who controls each team’s wall.' : 'Your screen will switch automatically when it’s your turn to play.'}</p>
+      {!connected && <p role="status">Reconnecting…</p>}
+      <button onClick={onLeave}>Leave / change team</button>
+    </section></main>;
+  }
   return (
     <ButtonView
       state={state}

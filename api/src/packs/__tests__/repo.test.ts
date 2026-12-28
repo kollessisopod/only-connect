@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HIEROGLYPHS, MAX_QUESTIONS_PER_ROUND, MAX_WALLS, buildDemoPack, validatePack, type Pack, type Question, type Wall } from '@only-connect/shared';
+import { HIEROGLYPHS, MAX_QUESTIONS_PER_ROUND, MAX_WALLS, buildDemoPack, validatePack, type Pack, type Question, type Wall } from '@online-connect/shared';
 import { clonePack, contentIds, normalisePackInput, reassignTakenIds, toSummary } from '../repo.js';
 import { packInputSchema, type PackInput } from '../schema.js';
 

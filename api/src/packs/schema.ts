@@ -5,7 +5,7 @@
  * display: at most MAX_QUESTIONS_PER_ROUND questions per round and MAX_WALLS walls.
  */
 import { z } from 'zod';
-import { HIEROGLYPHS, MAX_QUESTIONS_PER_ROUND, MAX_WALLS } from '@only-connect/shared';
+import { HIEROGLYPHS, MAX_QUESTIONS_PER_ROUND, MAX_WALLS } from '@online-connect/shared';
 
 const text = z.string().max(2000);
 const shortText = z.string().max(500);

@@ -11,6 +11,7 @@
  *   start()      -> createApp -> boot -> listen on HOST:PORT; handles SIGTERM/SIGINT.
  */
 import path from 'node:path';
+import { SessionRegistry, PgSessionPersistence, MemorySessionPersistence, type SessionPersistence } from './sessions/store.js';
 import Fastify, { type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
 import multipart from '@fastify/multipart';
@@ -32,10 +33,12 @@ declare module 'fastify' {
     io: SocketServer;
     /** Store, repositories and object storage used by the routes. */
     deps: AppDeps;
+    sessions: SessionRegistry;
   }
 }
 
 export interface CreateAppOptions {
+  sessionPersistence?: SessionPersistence;
   /** Pino log level; defaults to LOG_LEVEL from the config. */
   logLevel?: string;
   /** Pino destination (the embedded start writes the window's log file); default stdout. */
@@ -118,6 +121,7 @@ export async function createApp(opts: CreateAppOptions = {}): Promise<FastifyIns
 
   const deps = opts.deps ?? createDefaultDeps(app.log);
   app.decorate('deps', deps);
+  app.decorate('sessions', new SessionRegistry(opts.sessionPersistence ?? (opts.deps ? new MemorySessionPersistence() : new PgSessionPersistence()), deps, io, app.log));
 
   app.setErrorHandler((err, _request, reply) => {
     const status = typeof (err as { statusCode?: number }).statusCode === 'number'
@@ -163,6 +167,7 @@ export async function createApp(opts: CreateAppOptions = {}): Promise<FastifyIns
   for (const hook of opts.onReady ?? []) await hook(app);
 
   app.addHook('onClose', async () => {
+    await app.sessions.stop();
     await new Promise<void>((resolve) => io.close(() => resolve()));
   });
 
@@ -180,6 +185,7 @@ export async function boot(app: FastifyInstance): Promise<void> {
   await ensureStorage(60_000, log);
   await seedDemo(app.deps, app.log);
   await app.deps.store.load();
+  await app.sessions.load();
 
   const timer = new GameTimer(app.deps.store, { log: app.log });
   timer.start();

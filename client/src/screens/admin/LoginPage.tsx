@@ -9,7 +9,6 @@ export interface LoginPageProps {
 }
 
 export function LoginPage({ onLoggedIn, notice = null }: LoginPageProps) {
-  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -20,10 +19,10 @@ export function LoginPage({ onLoggedIn, notice = null }: LoginPageProps) {
     setBusy(true);
     setError(null);
     try {
-      const res = await login(username.trim(), password);
+      const res = await login('', password);
       onLoggedIn(res.token);
     } catch (err: unknown) {
-      if (err instanceof ApiError && err.status === 401) setError('Wrong username or password.');
+      if (err instanceof ApiError && err.status === 401) setError('Wrong host password.');
       else if (err instanceof ApiError && err.status === 0) setError('Cannot reach the server. Is the API running?');
       else setError(err instanceof Error ? err.message : 'Login failed.');
     } finally {
@@ -35,27 +34,18 @@ export function LoginPage({ onLoggedIn, notice = null }: LoginPageProps) {
     <div className="adm adm-login">
       <form className="adm-panel adm-login__card adm-stack" onSubmit={submit}>
         <div>
-          <h1 className="adm-login__title">Only Connect</h1>
+          <h1 className="adm-login__title">Online Connect</h1>
           <p className="adm-login__sub">Game master console</p>
+          <a href="/">← All sessions</a>
         </div>
         {notice && <Notice tone="warn">{notice}</Notice>}
-        <Field label="Username" htmlFor="adm-login-user">
-          <Input
-            id="adm-login-user"
-            name="username"
-            autoComplete="username"
-            autoFocus
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            required
-          />
-        </Field>
-        <Field label="Password" htmlFor="adm-login-pass">
+        <Field label="Host password" htmlFor="adm-login-pass">
           <Input
             id="adm-login-pass"
             name="password"
             type="password"
             autoComplete="current-password"
+            autoFocus
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
