@@ -4,6 +4,7 @@ import { activeTeams, allowedActions, type AdminAction, type GameState } from '@
 import { HOTKEYS, TEAM_ACTIONS } from './actions';
 import { ActionLog } from './ActionLog';
 import { HostView } from './HostView';
+import { NextStep } from './NextStep';
 import { NewGamePanel } from './NewGamePanel';
 import { RoundControls } from './RoundControls';
 import { ShowCues } from './ShowCues';
@@ -84,18 +85,19 @@ export function GameControl({ game, packs }: GameControlProps) {
       <Toast message={lastError ? lastError.message : null} onClose={clearLastError} />
       {error && <Notice tone="bad">{error}</Notice>}
       {!loaded && !error && <Notice>Loading game state…</Notice>}
-      <div className="adm-grid" style={{ marginTop: error || !loaded ? 12 : 0 }}>
+      {loaded && <NextStep state={state} />}
+      <div className="adm-grid" style={{ marginTop: 12 }}>
         <div className="adm-col">
-          {/* Mounted only once the state is known so the panel's collapsed default reflects whether a game exists. */}
-          {loaded && <NewGamePanel state={state} packs={packs} dispatch={send} busy={busy} allowed={allowed} />}
-          {loaded && !state && <Notice>No game yet. Pick a pack and start one above; the monitor shows the lobby once it exists.</Notice>}
+          {/* No game yet: creating one is the only thing to do, so it leads. Afterwards it moves to the side column. */}
+          {loaded && !state && <NewGamePanel state={state} packs={packs} dispatch={send} busy={busy} allowed={allowed} />}
           {state && <StatusBar state={state} dispatch={send} busy={busy} allowed={allowed} />}
-          {state && <PlayerControls state={state} dispatch={send} busy={busy} />}
-          {state && <ShowCues state={state} dispatch={send} busy={busy} allowed={allowed} />}
           {state && <RoundControls state={state} dispatch={send} busy={busy} allowed={allowed} />}
         </div>
         <div className="adm-col">
           {state && <HostView state={state} />}
+          {state && <PlayerControls state={state} dispatch={send} busy={busy} />}
+          {state && <ShowCues state={state} dispatch={send} busy={busy} allowed={allowed} />}
+          {loaded && state && <NewGamePanel state={state} packs={packs} dispatch={send} busy={busy} allowed={allowed} />}
           <ActionLog log={log} />
         </div>
       </div>

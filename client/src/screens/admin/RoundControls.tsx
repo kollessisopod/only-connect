@@ -274,6 +274,19 @@ function ActionButton({
   );
 }
 
+/** A captioned row of action buttons: says what the buttons are for so a first-time host can scan the panel. */
+function BtnGroup({ label, hint, testId, children }: { label: string; hint?: string; testId?: string; children: ReactNode }) {
+  return (
+    <div className="adm-actgroup" data-testid={testId}>
+      <div className="adm-actgroup__label">
+        {label}
+        {hint && <small>{hint}</small>}
+      </div>
+      <div className="adm-btngroup">{children}</div>
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
@@ -313,18 +326,21 @@ export function RoundControls({ state, dispatch, busy, allowed }: RoundControlsP
           >
             Undo{state.undoable ? `: ${ACTION_LABELS[state.undoable]}` : ''}
           </Button>
-          <div className="adm-keys" aria-label="keyboard shortcuts">
-            {HOTKEYS.map((h) => (
-              <span key={h.key}>
-                <span className="adm-btn__key">{h.label}</span>
-                {h.candidates
-                  .map((c) => ACTION_LABELS[c])
-                  .filter((v, i, arr) => arr.indexOf(v) === i)
-                  .slice(0, 2)
-                  .join(' / ')}
-              </span>
-            ))}
-          </div>
+          <details className="adm-keys-help">
+            <summary>Keyboard shortcuts</summary>
+            <div className="adm-keys" aria-label="keyboard shortcuts">
+              {HOTKEYS.map((h) => (
+                <span key={h.key}>
+                  <span className="adm-btn__key">{h.label}</span>
+                  {h.candidates
+                    .map((c) => ACTION_LABELS[c])
+                    .filter((v, i, arr) => arr.indexOf(v) === i)
+                    .slice(0, 2)
+                    .join(' / ')}
+                </span>
+              ))}
+            </div>
+          </details>
         </div>
       }
     >
@@ -332,7 +348,7 @@ export function RoundControls({ state, dispatch, busy, allowed }: RoundControlsP
         {/* ---- rounds ---- */}
         <div>
           <div className="adm-subhead" style={{ marginBottom: 6 }}>
-            Rounds
+            Rounds <small className="adm-muted">press a round to choose the team order and start it</small>
           </div>
           <div className="adm-rounds">
             {(['connections', 'sequences', 'wall', 'vowels'] as const).map((round, i) => {
@@ -441,7 +457,7 @@ export function RoundControls({ state, dispatch, busy, allowed }: RoundControlsP
                     {active.length > 2 ? ' (click the team that got it)' : ''}.
                   </div>
                 )}
-                <div className="adm-btngroup">
+                <BtnGroup label="1 · Show the clue & judge the buzz" hint="Space shows the clue. C = correct, X = incorrect.">
                   <ActionButton can={can} send={send} type="vowels:showClue" tone="primary" />
                   <ActionButton can={can} send={send} type="vowels:correct" tone="good" />
                   <ActionButton can={can} send={send} type="vowels:incorrect" tone="bad" />
@@ -462,12 +478,12 @@ export function RoundControls({ state, dispatch, busy, allowed }: RoundControlsP
                     <ActionButton can={can} send={send} type="vowels:otherCorrect" tone="good" />
                   )}
                   <ActionButton can={can} send={send} type="vowels:nobody" />
-                </div>
-                <div className="adm-btngroup">
+                </BtnGroup>
+                <BtnGroup label="2 · Move on" hint="Reopen buzzers if the buzz was a mistake.">
                   <ActionButton can={can} send={send} type="vowels:reopen" tone="warn" />
                   <ActionButton can={can} send={send} type="vowels:next" tone="primary" />
                   <ActionButton can={can} send={send} type="vowels:skipCategory" tone="ghost" />
-                </div>
+                </BtnGroup>
               </>
             );
           })()}
@@ -601,15 +617,15 @@ function QuestionControls({
           {active.length > 2 ? ' (click the team that stole)' : ''}. Each question has a {QUESTION_SECONDS} s clock.
         </div>
       )}
-      <div className="adm-btngroup">
+      <BtnGroup label="1 · Clues & answer" hint="R reveals the next clue. C = correct, X = incorrect.">
         <ActionButton can={can} send={send} type="q:reveal" tone="primary" title={timeUp ? 'time is up: no more clues' : undefined} />
         <ActionButton can={can} send={send} type="q:timeUp" tone="warn" title="end the clock early: no more clues, the team must answer">
           Time up
         </ActionButton>
         <ActionButton can={can} send={send} type="q:correct" tone="good" />
         <ActionButton can={can} send={send} type="q:incorrect" tone="bad" />
-      </div>
-      <div className="adm-btngroup" data-testid="steal-buttons">
+      </BtnGroup>
+      <BtnGroup label="2 · Steals & next question" hint="Only active after a wrong answer or a pass." testId="steal-buttons">
         {active.length > 2 ? (
           // Three or four teams: one button per team that may steal; the host names the one that got it.
           <>
@@ -638,8 +654,8 @@ function QuestionControls({
         <ActionButton can={can} send={send} type="q:void" tone="ghost">
           Void question (broken clue)
         </ActionButton>
-      </div>
-      <div className="adm-btngroup">
+      </BtnGroup>
+      <BtnGroup label="Audio" hint="Replay or stop the sound clue on the monitor.">
         {audio.length <= 1 && (
           <ActionButton can={can} send={send} type="media:play">
             Play audio again{audio[0] ? ` (${audio[0].clue.text})` : ''}
@@ -652,7 +668,7 @@ function QuestionControls({
             </Button>
           ))}
         <ActionButton can={can} send={send} type="media:stop" tone="ghost" />
-      </div>
+      </BtnGroup>
     </>
   );
 }
@@ -806,7 +822,7 @@ function WallControls({
           onCancel={() => setConfirm(null)}
         />
       )}
-      <div className="adm-btngroup">
+      <BtnGroup label="1 · Run the wall" hint="Start when the team is ready. Time up ends the clock early.">
         <Button tone="primary" disabled={!can('wall:start')} onClick={() => send({ type: 'wall:start' })} title="reveals the tiles on the monitor and the panel and starts the clock">
           Start wall ({formatSeconds(WALL_SECONDS)})
         </Button>
@@ -819,8 +835,8 @@ function WallControls({
         <Button tone="ghost" disabled={!can('wall:abort') || confirm === 'abort'} onClick={() => setConfirm('abort')} title="Take the wall off screen without scoring it">
           Abort wall
         </Button>
-      </div>
-      <div className="adm-btngroup">
+      </BtnGroup>
+      <BtnGroup label="2 · Connections & points" hint="After the wall: ask each group’s connection, then finish to award points.">
         <Button tone="good" hotkey={hotkeyFor('wall:connectionCorrect')} disabled={!can('wall:connectionCorrect')} onClick={() => send({ type: 'wall:connectionCorrect' })}>
           Connection correct
         </Button>
@@ -833,7 +849,7 @@ function WallControls({
         <Button tone="ghost" disabled={!can('wall:clear') || busy} onClick={() => send({ type: 'wall:clear' })}>
           Clear wall
         </Button>
-      </div>
+      </BtnGroup>
     </>
   );
 }

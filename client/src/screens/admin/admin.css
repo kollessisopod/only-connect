@@ -2226,3 +2226,35 @@
     grid-area: remove;
   }
 }
+
+/* ---- first-time-host guidance (V5) ---- */
+.adm-next {
+  margin: 12px 0 0;
+  padding: 14px 18px;
+  border-radius: var(--adm-radius);
+  background: linear-gradient(180deg, var(--adm-panel-3), var(--adm-panel-2));
+  border: 1px solid var(--adm-border-strong);
+  border-left: 6px solid var(--adm-faint);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  align-items: flex-start;
+}
+.adm-next--you { border-left-color: var(--adm-warn); }
+.adm-next--team { border-left-color: var(--adm-accent); }
+.adm-next--done { border-left-color: var(--adm-good); }
+.adm-next__main { flex: 1 1 340px; display: grid; gap: 4px; }
+.adm-next__now { font-size: 20px; font-weight: 700; }
+.adm-next__next { font-size: 15px; color: var(--adm-muted); }
+.adm-next__steps { flex: 1 1 380px; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; }
+.adm-next__steps li { display: flex; gap: 8px; align-items: flex-start; }
+.adm-next__steps small { display: block; color: var(--adm-muted); font-size: 12px; margin-top: 2px; }
+.adm-next__n { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--adm-accent); color: #04103a; font-weight: 700; display: grid; place-items: center; font-size: 12px; }
+
+.adm-actgroup { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--adm-border); border-radius: var(--adm-radius); background: rgba(255, 255, 255, 0.03); }
+.adm-actgroup__label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--adm-muted); margin-bottom: 8px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.adm-actgroup__label small { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--adm-faint); font-size: 12px; }
+
+.adm-keys-help summary { cursor: pointer; color: var(--adm-muted); font-size: 12px; }
+.adm-keys-help .adm-keys { margin-top: 6px; }
+.adm-subhead small { font-weight: 400; margin-left: 8px; }
